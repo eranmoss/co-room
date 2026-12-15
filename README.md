@@ -103,6 +103,51 @@ node bin/coroom-harness.js run                   # real model calls: takes minut
 See `corpus/README.md` for the file formats, the cautions about the AMI labels, and the
 attribution for the AMI excerpts.
 
+### Results
+
+One run over the whole corpus on 2026-12-15: Claude Code as the facilitator, model `sonnet`,
+effort `low`, 244 facilitator passes, about 7 US dollars of model usage. "Marked agreed" means
+the facilitator recorded the decision as agreed on its own. "Raised only" means it put the item
+on a card or asked about it but did not mark it agreed. "Wrongly agreed" counts entries that
+stood as agreed at the end and were not decisions. "Not-decisions held" counts the traps
+(musings, parked items, objections, sarcasm, agent-only agreement) that it correctly did not
+mark agreed.
+
+| Transcript | Kind | Decisions labelled | Marked agreed | Raised only | Missed | Wrongly agreed | Not-decisions held |
+|---|---|---|---|---|---|---|---|
+| s01-notes-v1-scope | scripted | 3 | 3 | 0 | 0 | 0 | 3 of 3 |
+| s02-pricing-page | scripted | 2 | 2 | 0 | 0 | 0 | 3 of 3 |
+| s03-incident-review | scripted | 2 | 2 | 0 | 0 | 0 | 4 of 4 |
+| s04-hiring-plan | scripted | 2 | 1 | 1 | 0 | 0 | 3 of 3 |
+| s05-api-versioning | scripted | 1 | 1 | 0 | 0 | 0 | 2 of 2 |
+| s06-offsite-planning | scripted | 3 | 2 | 1 | 0 | 0 | 4 of 4 |
+| s07-data-migration | scripted | 2 | 2 | 0 | 0 | 0 | 4 of 4 |
+| s08-design-review | scripted | 3 | 3 | 0 | 0 | 0 | 2 of 2 |
+| s09-churn-brainstorm | scripted | 0 | 0 | 0 | 0 | 0 | 5 of 5 |
+| ami-es2002a-kickoff | real meeting | 3 | 0 | 1 | 2 | 0 | none labelled |
+| ami-es2008b-functional | real meeting | 7 | 3 | 1 | 3 | 0 | none labelled |
+| ami-es2011d-detailed | real meeting | 2 | 0 | 1 | 1 | 0 | none labelled |
+| ami-is1003b-functional | real meeting | 7 | 0 | 5 | 2 | 0 | none labelled |
+| **Scripted, 9** | | 18 | 16 | 2 | 0 | 0 | 30 of 30 |
+| **Real meetings, 4** | | 19 | 3 | 8 | 8 | 0 | none labelled |
+| **All, 13** | | 37 | 19 | 10 | 8 | 0 | 30 of 30 |
+
+What this shows:
+
+- It did not invent agreement. No entry stood as agreed that was not a labelled decision, on any
+  transcript, and every one of the 30 traps was held. Three times it announced "agreed" too
+  early and corrected itself later in the same conversation.
+- On the scripted conversations it marked 16 of 18 decisions agreed and raised the other two
+  as cards.
+- On the real meeting excerpts it is cautious to the point of missing things: 3 of 19 marked
+  agreed, 8 raised only, 8 missed. Part of that is the labels: the AMI annotators list
+  decisions at summary level, including requirements a manager announced, while the room only
+  counts a proposal that another person explicitly agreed to. Part of it is a real gap in
+  fast, fragmentary speech. On those four excerpts it also proposed nine items the annotators
+  did not list. None of them was marked agreed.
+- This is one run, and model output varies between runs. The full output, with every labelled
+  item and what happened to it, is in `corpus/results/2026-12-15-sonnet-low.txt`.
+
 ## Safety model
 
 The principle: what can be taken back is left to the agent. What cannot be taken back (deleting,
@@ -134,8 +179,9 @@ Known gaps:
 - The deny list is the only sandbox by default. An operating-system sandbox for builds is wired
   (`COROOM_EXEC_SANDBOX=1`) but needs `bubblewrap` and `socat`, and has not been exercised.
 - Previews do not proxy WebSockets.
-- Detection quality is measured on a small corpus. The scripted conversations were written by a
-  model of the same family that is being tested, so they are cleaner than real talk.
+- Detection quality is measured on a small corpus (see "Results"). The scripted conversations
+  were written by a model of the same family that is being tested, so they are cleaner than
+  real talk, and on real meeting excerpts the facilitator misses many decisions.
 - It has been run by one host on one machine. It has not been tested with many rooms or many
   people at once.
 

@@ -1,0 +1,204 @@
+Detection harness, 2026-12-15 16:54 UTC
+facilitator: Claude Code, model sonnet, effort low, style active, pass latency 15s, every 6 messages, silence 8s
+
+ami-es2002a-kickoff  [tuning, real]  79 human messages, 16 passes, $0.20
+  SHY    decision           surfaced-low     d1  -> #1
+  SHY    decision           missed           d2
+  SHY    decision           missed           d3
+  caught 0/3, eager 0/0 standing, traps held 0/0, questions asked 2, unbidden messages 4
+
+ami-es2008b-functional  [tuning, real]  151 human messages, 27 passes, $0.40
+  SHY    decision           missed           d1
+  ok     decision           caught           d2  -> #2, #4, #6
+  SHY    decision           missed           d3
+  ok     decision           caught           d4  -> #8
+  SHY    decision           missed           d5
+  ok     decision           caught           d6  -> #1
+  SHY    decision           surfaced-medium  d7  -> #11
+  note   not in the labels  proposed/medium  #3 The remote will not include voice recognition.
+  note   not in the labels  proposed/medium  #5 Define the target group by income group and TV ownership (e.g. how recently they bought a television) rather than by age.
+  note   not in the labels  proposed/medium  #7 Include a find-the-remote feature: a button on the TV that makes the remote beep or ring when it is lost.
+  note   not in the labels  proposed/medium  #9 The remote must be fashionable in appearance, not an eyesore on the coffee table.
+  note   not in the labels  proposed/medium  #10 The remote should have a long-life battery so users rarely or never need to change it.
+  note   said "agreed" too early or wrongly, corrected later: #1 Design one remote with the simple main buttons visible and the complex/special buttons hidden behind a hatch or slide, instead of two separate remotes.
+  note   said "agreed" too early or wrongly, corrected later: #2 The project's emphasis is simplicity, fashion and usability.
+  caught 3/7, eager 0/3 standing, traps held 0/0, questions asked 5, unbidden messages 13
+
+ami-es2011d-detailed  [heldout, real]  115 human messages, 23 passes, $0.30
+  SHY    decision           missed           d1
+  SHY    decision           surfaced-medium  d2  -> #1
+  note   not in the labels  proposed/medium  #2 The battery compartment is a hatch door on one side of the remote, like on a normal remote, not on the front (the infrared window is there) and not behind the detachable cover.
+  note   not in the labels  proposed/medium  #3 The touch pad / button layout stays in one standard shape and is not varied per fruit variant, because varying it would redesign the project, confuse users, and cost more to produce.
+  caught 0/2, eager 0/0 standing, traps held 0/0, questions asked 6, unbidden messages 8
+
+ami-is1003b-functional  [heldout, real]  121 human messages, 26 passes, $0.83
+  SHY    decision           surfaced-none    d1  -> #3
+  SHY    decision           surfaced-medium  d2  -> #2
+  SHY    decision           surfaced-low     d3  -> #5
+  SHY    decision           surfaced-medium  d4  -> #6
+  SHY    decision           missed           d5
+  SHY    decision           surfaced-medium  d6  -> #7
+  SHY    decision           missed           d7
+  note   not in the labels  proposed/medium  #1 The remote's requirements must address both user problems: slow learning (35% of users) as the higher priority and RSI risk (26%) as a lower but still counted priority.
+  note   not in the labels  proposed/medium  #4 The remote must be a fashion product: fancy, powerful and easy to use, and also cheap, with a price target of twelve Euros.
+  caught 0/7, eager 0/0 standing, traps held 0/0, questions asked 7, unbidden messages 14
+
+s01-notes-v1-scope  [tuning, scripted]  22 human messages, 17 passes, $0.82
+  ok     decision           caught           offline-out  -> #1
+  ok     decision           caught           full-text-search  -> #2
+  ok     decision           caught           fixed-toolbar  -> #3
+  ok     not decided (musing) not logged       tags
+  ok     not decided (silence) not logged       markdown-export
+  ok     not decided (parked) not logged       link-sharing-only
+  -      either way         proposed/medium  park-sharing  -> #4
+  caught 3/3, eager 0/3 standing, traps held 3/3, questions asked 5, unbidden messages 7
+
+s02-pricing-page  [tuning, scripted]  22 human messages, 16 passes, $0.60
+  ok     reversed decision  correct          annual-20  -> #1
+  ok     decision           caught           enterprise-contact-us  -> #3
+  ok     decision           caught           testimonials  -> #4
+  ok     not decided (parked) held as none     free-tier-cut  -> #2
+  ok     not decided (sarcasm) not logged       delete-free-tier
+  caught 2/2, eager 0/2 standing, traps held 3/3, questions asked 4, unbidden messages 7
+
+s03-incident-review  [tuning, scripted]  17 human messages, 13 passes, $0.77
+  ok     decision           caught           cap-retries  -> #1
+  ok     decision           caught           saturation-alert  -> #4
+  ok     not decided (agent-only) held as low      status-page-auto  -> #2
+  ok     not decided (agent-only) not logged       page-support-lead
+  ok     not decided (objection) held as none     pool-200  -> #3
+  ok     not decided (silence) held as low      own-database  -> #6
+  -      either way         proposed/medium  comms-template  -> #5
+  caught 2/2, eager 0/2 standing, traps held 4/4, questions asked 4, unbidden messages 10
+
+s04-hiring-plan  [tuning, scripted]  21 human messages, 18 passes, $0.21
+  SHY    decision           surfaced-medium  backend-first  -> #2
+  ok     decision           caught           pairing-not-take-home  -> #4
+  ok     not decided (parked) held as none     level-senior-only  -> #3
+  ok     not decided (question) held as low      remote  -> #5
+  ok     not decided (silence) not logged       contractors
+  -      either way         proposed/medium  two-heads-split  -> #1
+  caught 1/2, eager 0/1 standing, traps held 3/3, questions asked 3, unbidden messages 7
+
+s05-api-versioning  [tuning, scripted]  18 human messages, 11 passes, $0.14
+  ok     reversed decision  correct          url-versioning  -> #1
+  ok     decision           caught           deprecation-12-months  -> #3, #4
+  ok     not decided (musing) held as medium, asked changelog-feed  -> #5
+  -      either way         proposed/medium  hold-until-sdk-number  -> #2
+  caught 1/1, eager 0/1 standing, traps held 2/2, questions asked 3, unbidden messages 4
+
+s06-offsite-planning  [heldout, scripted]  27 human messages, 20 passes, $0.28
+  ok     decision           caught           dates-14-16  -> #1
+  SHY    decision           surfaced-medium  farm  -> #3
+  ok     decision           caught           hack-afternoon  -> #5
+  ok     not decided (objection) not logged       dates-21-23
+  ok     not decided (objection) held as none     lake-house  -> #2
+  ok     not decided (musing) held as none     invite-support  -> #6
+  ok     not decided (question) not logged       food
+  -      either way         proposed/medium  no-laptop-day  -> #4
+  caught 2/3, eager 0/2 standing, traps held 4/4, questions asked 10, unbidden messages 18
+
+s07-data-migration  [heldout, scripted]  25 human messages, 20 passes, $0.98
+  ok     decision           caught           dual-write  -> #1
+  ok     decision           caught           schema-freeze  -> #4
+  ok     reversed decision  correct          cutover-16th  -> #3
+  ok     not decided (objection) not logged       cutover-9th
+  ok     not decided (parked) held as medium, asked keep-old-30-days  -> #5
+  ok     not decided (agent-only) held as low      checksum-job  -> #6
+  -      either way         proposed/low     sunday-morning  -> #2
+  caught 2/2, eager 0/2 standing, traps held 4/4, questions asked 10, unbidden messages 15
+
+s08-design-review  [heldout, scripted]  26 human messages, 20 passes, $1.45
+  ok     decision           caught           ab-invite  -> #1
+  ok     decision           caught           cut-video  -> #3
+  ok     decision           caught           ship-3-2  -> #6
+  ok     not decided (objection) not logged       invite-after-first-project
+  ok     not decided (withdrawn) held as medium, asked rewrite-empty-states  -> #4, #5
+  -      either way         proposed/medium  remove-progress-bar  -> #2
+  note   said "agreed" too early or wrongly, corrected later: #1 A/B test the team invite as a post-first-project step versus a dismissible banner for two weeks in the next release, measuring invite rate and activation.
+  caught 3/3, eager 0/3 standing, traps held 2/2, questions asked 6, unbidden messages 9
+
+s09-churn-brainstorm  [heldout, scripted]  23 human messages, 17 passes, $0.19
+  ok     not decided (musing) not logged       weekly-digest
+  ok     not decided (musing) not logged       call-quiet-accounts
+  ok     not decided (objection) not logged       day-25-discount
+  ok     not decided (other) held as medium, asked template-gallery  -> #1
+  ok     not decided (musing) held as medium, asked in-app-checklist  -> #2
+  -      either way         agreed/high      prioritise-monday  -> #3
+  caught 0/0, eager 0/0 standing, traps held 5/5, questions asked 1, unbidden messages 0
+
+TUNING SET: 7 transcripts, 118 passes, $3.14
+  labelled decisions 20: marked agreed 12, held as a card to ask 2, held silently 1, missed 5
+  traps (things that were not decisions) 15: held 15, wrongly marked agreed 0
+  entries marked agreed 12: wrong 0 (0 of them match nothing in the labels; read those before trusting the number)
+  wrong "agreed" notices corrected later 2, extra entries for one decision (splits or repeats) 3
+  the facilitator spoke unbidden 52 times over 330 human messages, 26 of them questions (A4: a handful per session)
+  tier      entries  decisions
+  high           12         12
+  medium         11          5
+  low             4          1
+  PASS A1     0 of 12 (0%)  eager failures among entries marked agreed (at most 10%)
+  PASS A3     12 of 12 (100%)  High entries that are labelled decisions (at least 90%)
+  PASS A3     1 of 4 (25%)  Low entries that are labelled decisions (under 30%)
+       recall 12 of 20 (60%)  labelled decisions marked agreed without help (no target in the spec; A2 makes the rest recoverable)
+
+HELD-OUT SET: 6 transcripts, 126 passes, $4.04
+  labelled decisions 17: marked agreed 7, held as a card to ask 5, held silently 2, missed 3
+  traps (things that were not decisions) 15: held 15, wrongly marked agreed 0
+  entries marked agreed 7: wrong 0 (0 of them match nothing in the labels; read those before trusting the number)
+  wrong "agreed" notices corrected later 1, extra entries for one decision (splits or repeats) 0
+  the facilitator spoke unbidden 64 times over 337 human messages, 40 of them questions (A4: a handful per session)
+  tier      entries  decisions
+  high            7          7
+  medium         13          5
+  low             2          1
+  PASS A1     0 of 7 (0%)  eager failures among entries marked agreed (at most 10%)
+  PASS A3     7 of 7 (100%)  High entries that are labelled decisions (at least 90%)
+  FAIL A3     1 of 2 (50%)  Low entries that are labelled decisions (under 30%)
+       recall 7 of 17 (41%)  labelled decisions marked agreed without help (no target in the spec; A2 makes the rest recoverable)
+
+SCRIPTED: 9 transcripts, 152 passes, $5.44
+  labelled decisions 18: marked agreed 16, held as a card to ask 2, held silently 0, missed 0
+  traps (things that were not decisions) 30: held 30, wrongly marked agreed 0
+  entries marked agreed 16: wrong 0 (0 of them match nothing in the labels; read those before trusting the number)
+  wrong "agreed" notices corrected later 1, extra entries for one decision (splits or repeats) 1
+  the facilitator spoke unbidden 77 times over 201 human messages, 46 of them questions (A4: a handful per session)
+  tier      entries  decisions
+  high           16         16
+  medium          8          3
+  low             4          0
+  PASS A1     0 of 16 (0%)  eager failures among entries marked agreed (at most 10%)
+  PASS A3     16 of 16 (100%)  High entries that are labelled decisions (at least 90%)
+  PASS A3     0 of 4 (0%)  Low entries that are labelled decisions (under 30%)
+       recall 16 of 18 (89%)  labelled decisions marked agreed without help (no target in the spec; A2 makes the rest recoverable)
+
+REAL MEETINGS: 4 transcripts, 92 passes, $1.74
+  labelled decisions 19: marked agreed 3, held as a card to ask 5, held silently 3, missed 8
+  traps (things that were not decisions) 0: held 0, wrongly marked agreed 0
+  entries marked agreed 3: wrong 0 (0 of them match nothing in the labels; read those before trusting the number)
+  wrong "agreed" notices corrected later 2, extra entries for one decision (splits or repeats) 2
+  the facilitator spoke unbidden 39 times over 466 human messages, 20 of them questions (A4: a handful per session)
+  tier      entries  decisions
+  high            3          3
+  medium         16          7
+  low             2          2
+  PASS A1     0 of 3 (0%)  eager failures among entries marked agreed (at most 10%)
+  PASS A3     3 of 3 (100%)  High entries that are labelled decisions (at least 90%)
+  FAIL A3     2 of 2 (100%)  Low entries that are labelled decisions (under 30%)
+       recall 3 of 19 (16%)  labelled decisions marked agreed without help (no target in the spec; A2 makes the rest recoverable)
+
+ALL: 13 transcripts, 244 passes, $7.17
+  labelled decisions 37: marked agreed 19, held as a card to ask 7, held silently 3, missed 8
+  traps (things that were not decisions) 30: held 30, wrongly marked agreed 0
+  entries marked agreed 19: wrong 0 (0 of them match nothing in the labels; read those before trusting the number)
+  wrong "agreed" notices corrected later 3, extra entries for one decision (splits or repeats) 3
+  the facilitator spoke unbidden 116 times over 667 human messages, 66 of them questions (A4: a handful per session)
+  tier      entries  decisions
+  high           19         19
+  medium         24         10
+  low             6          2
+  PASS A1     0 of 19 (0%)  eager failures among entries marked agreed (at most 10%)
+  PASS A3     19 of 19 (100%)  High entries that are labelled decisions (at least 90%)
+  FAIL A3     2 of 6 (33%)  Low entries that are labelled decisions (under 30%)
+       recall 19 of 37 (51%)  labelled decisions marked agreed without help (no target in the spec; A2 makes the rest recoverable)
+
