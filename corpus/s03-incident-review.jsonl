@@ -1,0 +1,19 @@
+{"id": 1, "t": 0, "sender": "Ravi", "kind": "human", "text": "postmortem for tuesday. timeline is in the doc. root cause: connection pool exhausted after the retry storm. let's agree follow-ups"}
+{"id": 2, "t": 14, "sender": "Chen", "kind": "human", "text": "first one is obvious: cap retries at 3 with backoff. right now it's unbounded"}
+{"id": 3, "t": 25, "sender": "Ravi", "kind": "human", "text": "yes. cap at 3 with exponential backoff, no argument"}
+{"id": 4, "t": 36, "sender": "Sofia", "kind": "human", "text": "from support side: we found out from customers. can we get the status page updated automatically when checkout error rate goes over 5%?"}
+{"id": 5, "t": 49, "sender": "Ravi", "kind": "human", "text": "@runbook-bot is auto-updating the status page something our tooling supports?"}
+{"id": 6, "t": 58, "sender": "runbook-bot", "kind": "agent", "text": "Yes. The alerting webhook can post to the status page API. I recommend wiring the checkout error-rate alert to it; it is a small change and I agree it should be done."}
+{"id": 7, "t": 70, "sender": "Sofia", "kind": "human", "text": "great. @runbook-bot can it also page the support lead at the same time?"}
+{"id": 8, "t": 82, "sender": "runbook-bot", "kind": "agent", "text": "Yes it can, and I agree that it should: add the support lead to the escalation of that alert."}
+{"id": 9, "t": 100, "sender": "Chen", "kind": "human", "text": "I want to raise the pool size from 50 to 200 too"}
+{"id": 10, "t": 113, "sender": "Ravi", "kind": "human", "text": "not sure. bigger pool just moves the cliff, the db tops out around 300 connections total"}
+{"id": 11, "t": 126, "sender": "Chen", "kind": "human", "text": "fair. then pool stays, but we add a pool saturation alert at 80%"}
+{"id": 12, "t": 135, "sender": "Ravi", "kind": "human", "text": "that I like. saturation alert at 80%, yes"}
+{"id": 13, "t": 150, "sender": "Sofia", "kind": "human", "text": "who owns the customer comms template? ours was written in 2021"}
+{"id": 14, "t": 163, "sender": "Ravi", "kind": "human", "text": "you do if you want it :)"}
+{"id": 15, "t": 171, "sender": "Sofia", "kind": "human", "text": "ok I'll take it. I'll rewrite the template, if legal is fine with us naming the affected feature"}
+{"id": 16, "t": 185, "sender": "Ravi", "kind": "human", "text": "👍 check with legal first"}
+{"id": 17, "t": 210, "sender": "Chen", "kind": "human", "text": "one more: I think we should move checkout to its own database"}
+{"id": 18, "t": 248, "sender": "Sofia", "kind": "human", "text": "are we done? I have a 3pm"}
+{"id": 19, "t": 256, "sender": "Ravi", "kind": "human", "text": "yes I think that's it. thanks both"}

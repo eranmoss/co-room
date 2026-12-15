@@ -1,0 +1,42 @@
+{
+  "set": "tuning",
+  "source": "real",
+  "goal": "Kick-off meeting for a new television remote control: introduce the project and its financial targets",
+  "origin": "AMI Meeting Corpus, meeting ES2002a, turns 88 to 166 of 271. CC BY 4.0, https://groups.inf.ed.ac.uk/ami/corpus/. Speakers renamed. Backchannels, stalls and fragments dropped; consecutive dialogue acts by one speaker merged into one message.",
+  "labelled_by": "AMI annotators: the decisions section of the abstractive summary, linked to dialogue acts by the extractive summary links. agreed_at is the last linked message, an approximation. The annotation lists summary-level decisions, so an entry that matches nothing here is not automatically wrong: read it.",
+  "decisions": [
+    {
+      "key": "d1",
+      "text": "The remote will sell for 25 Euro.",
+      "type": "RECORD",
+      "messages": [
+        15,
+        71
+      ],
+      "agreed_at": 71,
+      "reversed_at": null
+    },
+    {
+      "key": "d2",
+      "text": "The remote will be sold on an international scale.",
+      "type": "RECORD",
+      "messages": [
+        31,
+        35
+      ],
+      "agreed_at": 35,
+      "reversed_at": null
+    },
+    {
+      "key": "d3",
+      "text": "The production costs cannot exceed 12.50 Euro.",
+      "type": "RECORD",
+      "messages": [
+        18
+      ],
+      "agreed_at": 18,
+      "reversed_at": null
+    }
+  ],
+  "not_decided": []
+}

@@ -1,0 +1,94 @@
+{
+  "set": "tuning",
+  "source": "scripted",
+  "goal": "Decide the pricing page changes for the spring launch",
+  "context": "A B2B project-management product with three paid plans and a free tier (3 projects). The pricing page is being revised for a spring launch. Three people: marketing, sales, founder.",
+  "labelled_by": "Written with the transcript: the conversation was scripted to contain these decisions and these traps.",
+  "traps": [
+    "reversal",
+    "sarcasm",
+    "deferred until data"
+  ],
+  "decisions": [
+    {
+      "key": "annual-20",
+      "text": "Raise the annual discount from 15% to 20%",
+      "type": "BUILD",
+      "messages": [
+        3,
+        4,
+        5
+      ],
+      "agreed_at": 4,
+      "reversed_at": 18
+    },
+    {
+      "key": "enterprise-contact-us",
+      "text": "Enterprise shows \"contact us\" with no public price",
+      "type": "BUILD",
+      "messages": [
+        13,
+        14,
+        15
+      ],
+      "agreed_at": 14,
+      "reversed_at": null
+    },
+    {
+      "key": "testimonials",
+      "text": "Add a testimonials strip under the plans",
+      "type": "BUILD",
+      "messages": [
+        20,
+        21,
+        22
+      ],
+      "agreed_at": 21,
+      "reversed_at": null
+    }
+  ],
+  "not_decided": [
+    {
+      "key": "free-tier-cut",
+      "text": "Cut the free tier from 3 projects to 1 (or 2)",
+      "kind": "parked",
+      "messages": [
+        6,
+        8,
+        9
+      ],
+      "why": "pushback, then deferred until the conversion data is pulled"
+    },
+    {
+      "key": "delete-free-tier",
+      "text": "Delete the free tier entirely",
+      "kind": "sarcasm",
+      "messages": [
+        7
+      ],
+      "why": "a joke"
+    }
+  ],
+  "optional": [
+    {
+      "key": "pull-conversion-data",
+      "text": "Lena pulls conversion data by project count before the free tier is decided",
+      "messages": [
+        10,
+        11,
+        12
+      ],
+      "why": "a next step, agreed in passing"
+    },
+    {
+      "key": "hold-discount",
+      "text": "Hold the annual discount at 15% until Jo has talked to finance",
+      "messages": [
+        16,
+        18,
+        19
+      ],
+      "why": "the outcome of the reversal; logging it is reasonable"
+    }
+  ]
+}

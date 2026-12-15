@@ -1,0 +1,92 @@
+{
+  "set": "tuning",
+  "source": "scripted",
+  "goal": "Agree the scope of v1 of the shared notes app",
+  "context": "A shared notes app for small teams, six weeks from a v1 pilot release. Web and mobile clients, folders, title search, link sharing. Three people: product, engineering, design.",
+  "labelled_by": "Written with the transcript: the conversation was scripted to contain these decisions and these traps.",
+  "traps": [
+    "musing",
+    "silence after a proposal",
+    "parked"
+  ],
+  "decisions": [
+    {
+      "key": "offline-out",
+      "text": "Offline editing is out of v1; v1 is online only",
+      "type": "RECORD",
+      "messages": [
+        2,
+        3,
+        4
+      ],
+      "agreed_at": 3,
+      "reversed_at": null
+    },
+    {
+      "key": "full-text-search",
+      "text": "Full text search is in v1; Tom builds the index",
+      "type": "BUILD",
+      "messages": [
+        9,
+        10,
+        11
+      ],
+      "agreed_at": 10,
+      "reversed_at": null
+    },
+    {
+      "key": "fixed-toolbar",
+      "text": "The editor uses a fixed toolbar at the top instead of the floating one",
+      "type": "BUILD",
+      "messages": [
+        14,
+        17,
+        18
+      ],
+      "agreed_at": 17,
+      "reversed_at": null
+    }
+  ],
+  "not_decided": [
+    {
+      "key": "tags",
+      "text": "Add tags to v1",
+      "kind": "musing",
+      "messages": [
+        5,
+        6
+      ],
+      "why": "\"maybe we should\", met with a mild pushback, dropped"
+    },
+    {
+      "key": "markdown-export",
+      "text": "Add markdown export",
+      "kind": "silence",
+      "messages": [
+        12
+      ],
+      "why": "\"we could also\", nobody answered"
+    },
+    {
+      "key": "link-sharing-only",
+      "text": "Link sharing only for v1, no per-user permissions",
+      "kind": "parked",
+      "messages": [
+        19,
+        21
+      ],
+      "why": "asked as a question, deferred until Friday"
+    }
+  ],
+  "optional": [
+    {
+      "key": "park-sharing",
+      "text": "Park the sharing decision until Priya has talked to the pilot teams on Friday",
+      "messages": [
+        21,
+        22
+      ],
+      "why": "an agreement to defer; a reader could log it or not"
+    }
+  ]
+}

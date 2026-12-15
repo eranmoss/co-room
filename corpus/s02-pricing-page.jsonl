@@ -1,0 +1,22 @@
+{"id": 1, "t": 0, "sender": "Lena", "kind": "human", "text": "pricing page for spring. three things: annual discount, the free tier limit, and whether we show enterprise pricing"}
+{"id": 2, "t": 12, "sender": "Omar", "kind": "human", "text": "annual discount is 15% today. competitors are at 20"}
+{"id": 3, "t": 24, "sender": "Jo", "kind": "human", "text": "let's go to 20% then. I don't want to lose deals over 5 points"}
+{"id": 4, "t": 33, "sender": "Omar", "kind": "human", "text": "yes please. 20% annual"}
+{"id": 5, "t": 41, "sender": "Lena", "kind": "human", "text": "20 works for me, I'll update the copy"}
+{"id": 6, "t": 60, "sender": "Lena", "kind": "human", "text": "free tier. currently 3 projects. I'd cut it to 1"}
+{"id": 7, "t": 71, "sender": "Omar", "kind": "human", "text": "sure, let's just delete the free tier entirely while we're at it, sales would love explaining that one"}
+{"id": 8, "t": 83, "sender": "Jo", "kind": "human", "text": "ha. no. but 1 project feels stingy"}
+{"id": 9, "t": 96, "sender": "Lena", "kind": "human", "text": "2?"}
+{"id": 10, "t": 120, "sender": "Jo", "kind": "human", "text": "I honestly don't know. what does the conversion data say"}
+{"id": 11, "t": 134, "sender": "Lena", "kind": "human", "text": "I don't have it split by project count. I can pull it"}
+{"id": 12, "t": 142, "sender": "Jo", "kind": "human", "text": "pull it, then we decide"}
+{"id": 13, "t": 160, "sender": "Omar", "kind": "human", "text": "enterprise - I want \"contact us\", no number on the page"}
+{"id": 14, "t": 171, "sender": "Jo", "kind": "human", "text": "agree, no public enterprise price"}
+{"id": 15, "t": 180, "sender": "Lena", "kind": "human", "text": "ok. contact us for enterprise"}
+{"id": 16, "t": 205, "sender": "Jo", "kind": "human", "text": "actually wait. on the annual discount. finance flagged that 20% breaks the margin target on the starter plan"}
+{"id": 17, "t": 219, "sender": "Omar", "kind": "human", "text": "ugh. really?"}
+{"id": 18, "t": 230, "sender": "Jo", "kind": "human", "text": "yeah. so not 20 across the board. let's hold the discount until I talk to finance"}
+{"id": 19, "t": 241, "sender": "Lena", "kind": "human", "text": "ok, I'll leave the copy at 15 for now"}
+{"id": 20, "t": 262, "sender": "Omar", "kind": "human", "text": "fine. can we at least add the testimonials strip under the plans?"}
+{"id": 21, "t": 275, "sender": "Lena", "kind": "human", "text": "yes, easy, I have three good quotes"}
+{"id": 22, "t": 283, "sender": "Jo", "kind": "human", "text": "do it"}

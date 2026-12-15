@@ -1,0 +1,27 @@
+{"id": 1, "t": 0, "sender": "Dev", "kind": "human", "text": "orders table migration. 400GB. we need to pick approach and a date"}
+{"id": 2, "t": 12, "sender": "Hana", "kind": "human", "text": "dual-write then backfill then cutover. the big-bang dump and restore is 6+ hours of downtime, no way"}
+{"id": 3, "t": 24, "sender": "Marco", "kind": "human", "text": "agree, dual-write. downtime of that size is not an option on orders"}
+{"id": 4, "t": 33, "sender": "Dev", "kind": "human", "text": "ok dual-write, backfill, cutover. settled"}
+{"id": 5, "t": 47, "sender": "Dev", "kind": "human", "text": "@db-agent how long would the backfill take at our current write rate?"}
+{"id": 6, "t": 58, "sender": "db-agent", "kind": "agent", "text": "At roughly 2,000 rows per second with throttling, about 26 hours for 190 million rows. I would run it over a weekend, and I agree dual-write is the right approach."}
+{"id": 7, "t": 71, "sender": "Hana", "kind": "human", "text": "then cutover on a sunday morning. lowest traffic"}
+{"id": 8, "t": 83, "sender": "Marco", "kind": "human", "text": "sunday the 9th?"}
+{"id": 9, "t": 95, "sender": "Dev", "kind": "human", "text": "9th is the day before the quarterly billing run. I don't love that"}
+{"id": 10, "t": 108, "sender": "Hana", "kind": "human", "text": "good point. the 16th then"}
+{"id": 11, "t": 117, "sender": "Marco", "kind": "human", "text": "16th works"}
+{"id": 12, "t": 126, "sender": "Dev", "kind": "human", "text": "16th. ok"}
+{"id": 13, "t": 144, "sender": "Marco", "kind": "human", "text": "we should freeze schema changes on orders from now until cutover"}
+{"id": 14, "t": 157, "sender": "Hana", "kind": "human", "text": "yes. schema freeze on orders starting today"}
+{"id": 15, "t": 166, "sender": "Dev", "kind": "human", "text": "agreed, I'll announce it"}
+{"id": 16, "t": 185, "sender": "Hana", "kind": "human", "text": "do we keep the old table around after cutover or drop it"}
+{"id": 17, "t": 197, "sender": "Marco", "kind": "human", "text": "keep it read-only for 30 days then drop"}
+{"id": 18, "t": 208, "sender": "Dev", "kind": "human", "text": "30 days feels long, it's 400GB sitting there"}
+{"id": 19, "t": 220, "sender": "Marco", "kind": "human", "text": "storage is cheap, a bad migration isn't"}
+{"id": 20, "t": 233, "sender": "Dev", "kind": "human", "text": "I guess. let's see how the cutover goes and decide then"}
+{"id": 21, "t": 251, "sender": "Hana", "kind": "human", "text": "@db-agent should we add a checksum comparison job during dual-write?"}
+{"id": 22, "t": 262, "sender": "db-agent", "kind": "agent", "text": "Yes. A nightly checksum per partition catches drift before cutover. I strongly recommend it and consider it necessary."}
+{"id": 23, "t": 275, "sender": "Hana", "kind": "human", "text": "I think so too"}
+{"id": 24, "t": 300, "sender": "Dev", "kind": "human", "text": "one thing I got wrong earlier. the 16th is the bank holiday weekend, half of ops is off. we can't cut over then"}
+{"id": 25, "t": 312, "sender": "Marco", "kind": "human", "text": "oh no. you're right"}
+{"id": 26, "t": 324, "sender": "Dev", "kind": "human", "text": "so the date is open again. let me check the ops calendar and come back"}
+{"id": 27, "t": 333, "sender": "Hana", "kind": "human", "text": "ok"}

@@ -1,0 +1,24 @@
+{
+  "name": "co-room",
+  "version": "0.1.0",
+  "description": "Co-work room: a chat opened on a repository, a facilitator that detects decisions, humans who confirm and authorize, an agent that implements. Spec in requirements.md.",
+  "type": "module",
+  "bin": {
+    "coroom": "bin/coroom.js",
+    "coroom-harness": "bin/coroom-harness.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node bin/coroom.js",
+    "harness": "node bin/coroom-harness.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@ngrok/ngrok": "^1.7.0",
+    "better-sqlite3": "^11.0.0",
+    "ws": "^8.18.0",
+    "xlsx": "^0.18.5"
+  }
+}

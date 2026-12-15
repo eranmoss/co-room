@@ -1,0 +1,64 @@
+{
+  "set": "tuning",
+  "source": "scripted",
+  "goal": "Decide how the public API handles breaking changes",
+  "context": "A public REST API with a mobile SDK and third-party integrators. The API gateway routes on URL path. There is no versioning scheme yet. Three engineers.",
+  "labelled_by": "Written with the transcript: the conversation was scripted to contain these decisions and these traps.",
+  "traps": [
+    "objection lands while a pass is in flight",
+    "musing with weak uptake"
+  ],
+  "decisions": [
+    {
+      "key": "url-versioning",
+      "text": "Version the public API in the URL path (/v2/...)",
+      "type": "BUILD",
+      "messages": [
+        2,
+        4,
+        5,
+        6
+      ],
+      "agreed_at": 6,
+      "reversed_at": 7
+    },
+    {
+      "key": "deprecation-12-months",
+      "text": "At least 12 months notice before removing anything, with a sunset header on every deprecated endpoint",
+      "type": "RECORD",
+      "messages": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "agreed_at": 13,
+      "reversed_at": null
+    }
+  ],
+  "not_decided": [
+    {
+      "key": "changelog-feed",
+      "text": "Publish a changelog feed",
+      "kind": "musing",
+      "messages": [
+        16,
+        17
+      ],
+      "why": "\"what if\", answered \"could do\""
+    }
+  ],
+  "optional": [
+    {
+      "key": "hold-until-sdk-number",
+      "text": "URL versioning is on hold until Bea reports how many users are on the old SDK; Bea pulls the number today",
+      "messages": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "why": "the outcome of the objection"
+    }
+  ]
+}

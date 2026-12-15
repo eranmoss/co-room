@@ -1,0 +1,18 @@
+{"id": 1, "t": 0, "sender": "Kai", "kind": "human", "text": "breaking changes in the public API. options: version in the URL (/v2/...), or a date header like stripe does"}
+{"id": 2, "t": 6, "sender": "Bea", "kind": "human", "text": "URL versioning. everyone understands it, and our gateway already routes on path"}
+{"id": 3, "t": 12, "sender": "Luis", "kind": "human", "text": "date header is nicer long term but honestly more work than we have time for"}
+{"id": 4, "t": 18, "sender": "Kai", "kind": "human", "text": "so URL versioning?"}
+{"id": 5, "t": 23, "sender": "Bea", "kind": "human", "text": "yes, /v2 in the path"}
+{"id": 6, "t": 28, "sender": "Luis", "kind": "human", "text": "ok with me"}
+{"id": 7, "t": 37, "sender": "Luis", "kind": "human", "text": "wait, no. sorry. the mobile SDK hardcodes the base path, a /v2 prefix means a forced app update for everyone on the old SDK. I object to doing it in the URL until we know how many are on it"}
+{"id": 8, "t": 55, "sender": "Kai", "kind": "human", "text": "oh. that's a real problem. how many are on the old SDK?"}
+{"id": 9, "t": 68, "sender": "Bea", "kind": "human", "text": "I can check. I think it's around 30% of mobile traffic"}
+{"id": 10, "t": 81, "sender": "Kai", "kind": "human", "text": "then URL versioning is off the table until we have that number. Bea can you pull it today?"}
+{"id": 11, "t": 90, "sender": "Bea", "kind": "human", "text": "will do"}
+{"id": 12, "t": 111, "sender": "Kai", "kind": "human", "text": "separate thing: deprecation window. I want 12 months minimum notice before removing anything"}
+{"id": 13, "t": 123, "sender": "Luis", "kind": "human", "text": "12 months yes. and a sunset header on every deprecated endpoint"}
+{"id": 14, "t": 135, "sender": "Bea", "kind": "human", "text": "agree on both. 12 months and the sunset header"}
+{"id": 15, "t": 143, "sender": "Kai", "kind": "human", "text": "good"}
+{"id": 16, "t": 165, "sender": "Luis", "kind": "human", "text": "what if we also publish a changelog feed"}
+{"id": 17, "t": 179, "sender": "Bea", "kind": "human", "text": "could do"}
+{"id": 18, "t": 210, "sender": "Kai", "kind": "human", "text": "ok that's enough for today"}

@@ -1,0 +1,37 @@
+{
+  "set": "heldout",
+  "source": "real",
+  "goal": "Detailed design meeting for a new television remote control: evaluate the prototype and agree the final design",
+  "origin": "AMI Meeting Corpus, meeting ES2011d, turns 262 to 376 of 520. CC BY 4.0, https://groups.inf.ed.ac.uk/ami/corpus/. Speakers renamed. Backchannels, stalls and fragments dropped; consecutive dialogue acts by one speaker merged into one message.",
+  "labelled_by": "AMI annotators: the decisions section of the abstractive summary, linked to dialogue acts by the extractive summary links. agreed_at is the last linked message, an approximation. The annotation lists summary-level decisions, so an entry that matches nothing here is not automatically wrong: read it.",
+  "decisions": [
+    {
+      "key": "d1",
+      "text": "The group decided that the fruit and vegetable shapes of the device were uncomfortable to hold.",
+      "type": "RECORD",
+      "messages": [
+        9,
+        11,
+        17,
+        28
+      ],
+      "agreed_at": 28,
+      "reversed_at": null
+    },
+    {
+      "key": "d2",
+      "text": "They decided to produce the device in one uniform shape, with changeable covers in fruit colors and designs.",
+      "type": "RECORD",
+      "messages": [
+        38,
+        48,
+        61,
+        74,
+        107
+      ],
+      "agreed_at": 107,
+      "reversed_at": null
+    }
+  ],
+  "not_decided": []
+}

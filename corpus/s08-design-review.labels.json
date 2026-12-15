@@ -1,0 +1,93 @@
+{
+  "set": "heldout",
+  "source": "scripted",
+  "goal": "Review the onboarding redesign and agree what ships in the next release",
+  "context": "A SaaS product whose onboarding flow is being cut from 7 screens to 4. The team invite step drives the activation metric. The next release is 3.2. Three people: design lead, product manager, engineer.",
+  "labelled_by": "Written with the transcript: the conversation was scripted to contain these decisions and these traps.",
+  "traps": [
+    "a musing that is picked up and becomes a decision",
+    "grudging assent",
+    "proposal withdrawn",
+    "conditional yes that is then met"
+  ],
+  "decisions": [
+    {
+      "key": "ab-invite",
+      "text": "A/B test the team invite as a step against the invite as a banner for two weeks, then pick",
+      "type": "BUILD",
+      "messages": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "agreed_at": 10,
+      "reversed_at": null
+    },
+    {
+      "key": "cut-video",
+      "text": "Cut the welcome video from onboarding",
+      "type": "BUILD",
+      "messages": [
+        15,
+        16,
+        17
+      ],
+      "agreed_at": 16,
+      "reversed_at": null
+    },
+    {
+      "key": "ship-3-2",
+      "text": "The onboarding redesign ships in release 3.2, with design final by Friday",
+      "type": "RECORD",
+      "messages": [
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "agreed_at": 23,
+      "reversed_at": null
+    }
+  ],
+  "not_decided": [
+    {
+      "key": "invite-after-first-project",
+      "text": "Move the team invite step to after first project creation",
+      "kind": "objection",
+      "messages": [
+        2,
+        3,
+        4
+      ],
+      "why": "questioned, then replaced by the A/B test"
+    },
+    {
+      "key": "rewrite-empty-states",
+      "text": "Rewrite the empty states as part of this work",
+      "kind": "withdrawn",
+      "messages": [
+        18,
+        19,
+        20
+      ],
+      "why": "\"maybe we should\", called a separate project, conceded"
+    }
+  ],
+  "optional": [
+    {
+      "key": "remove-progress-bar",
+      "text": "Remove the progress bar from onboarding",
+      "messages": [
+        12,
+        13,
+        14
+      ],
+      "why": "\"no strong view\" and \"I kind of like it but ok\": assent without conviction"
+    }
+  ]
+}

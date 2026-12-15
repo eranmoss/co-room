@@ -1,0 +1,87 @@
+{
+  "set": "tuning",
+  "source": "scripted",
+  "goal": "Plan Q3 hiring for the platform team",
+  "context": "A platform engineering team with budget for two hires in Q3. The team is mid-way through a billing migration. Three people: engineering manager, tech lead, recruiter.",
+  "labelled_by": "Written with the transcript: the conversation was scripted to contain these decisions and these traps.",
+  "traps": [
+    "weak uptake",
+    "a question with one opinion",
+    "parked after objection",
+    "silence after a proposal"
+  ],
+  "decisions": [
+    {
+      "key": "backend-first",
+      "text": "Open the senior backend role now and the SRE role in August",
+      "type": "RECORD",
+      "messages": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "agreed_at": 7,
+      "reversed_at": null
+    },
+    {
+      "key": "pairing-not-take-home",
+      "text": "Replace the take-home exercise with a 90 minute pairing session",
+      "type": "RECORD",
+      "messages": [
+        14,
+        15,
+        16,
+        17
+      ],
+      "agreed_at": 16,
+      "reversed_at": null
+    }
+  ],
+  "not_decided": [
+    {
+      "key": "level-senior-only",
+      "text": "The backend role is senior only, not open to staff",
+      "kind": "parked",
+      "messages": [
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "why": "two views, \"let me think about it\""
+    },
+    {
+      "key": "remote",
+      "text": "These roles can be remote",
+      "kind": "question",
+      "messages": [
+        18,
+        19
+      ],
+      "why": "a question and one opinion; nobody concluded"
+    },
+    {
+      "key": "contractors",
+      "text": "Use contractors to cover the SRE gap",
+      "kind": "silence",
+      "messages": [
+        20
+      ],
+      "why": "\"we could also\", nobody answered"
+    }
+  ],
+  "optional": [
+    {
+      "key": "two-heads-split",
+      "text": "The two Q3 hires are one senior backend and one SRE",
+      "messages": [
+        1,
+        2
+      ],
+      "why": "proposed, answered with a bare \"ok\", then taken as the frame for everything after"
+    }
+  ]
+}

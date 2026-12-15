@@ -1,0 +1,26 @@
+{"id": 1, "t": 0, "sender": "Zoe", "kind": "human", "text": "onboarding redesign. current flow is 7 screens, the new one is 4. walkthrough is in figma. questions first?"}
+{"id": 2, "t": 14, "sender": "Ibrahim", "kind": "human", "text": "where did the team invite step go?"}
+{"id": 3, "t": 25, "sender": "Zoe", "kind": "human", "text": "moved to after first project creation. people were bouncing on it"}
+{"id": 4, "t": 37, "sender": "Ibrahim", "kind": "human", "text": "hmm. invites drive our activation number though"}
+{"id": 5, "t": 50, "sender": "Kate", "kind": "human", "text": "we could show it as a dismissible banner instead of a step"}
+{"id": 6, "t": 63, "sender": "Ibrahim", "kind": "human", "text": "what if we A/B it, step vs banner"}
+{"id": 7, "t": 76, "sender": "Zoe", "kind": "human", "text": "I'd be up for a test. Kate how hard is it to A/B?"}
+{"id": 8, "t": 89, "sender": "Kate", "kind": "human", "text": "easy, flag already exists from the last experiment"}
+{"id": 9, "t": 98, "sender": "Ibrahim", "kind": "human", "text": "then let's A/B invite-as-step against invite-as-banner for two weeks"}
+{"id": 10, "t": 107, "sender": "Zoe", "kind": "human", "text": "yes. two weeks, then we pick"}
+{"id": 11, "t": 115, "sender": "Kate", "kind": "human", "text": "👍 I'll set up the flag"}
+{"id": 12, "t": 134, "sender": "Zoe", "kind": "human", "text": "next: the progress bar. I removed it, with 4 screens it's noise"}
+{"id": 13, "t": 147, "sender": "Kate", "kind": "human", "text": "no strong view"}
+{"id": 14, "t": 160, "sender": "Ibrahim", "kind": "human", "text": "I kind of like it but ok"}
+{"id": 15, "t": 185, "sender": "Zoe", "kind": "human", "text": "the welcome video. I want to cut it. 8% watch past 10 seconds"}
+{"id": 16, "t": 197, "sender": "Ibrahim", "kind": "human", "text": "cut it. it's also 40MB on the first load"}
+{"id": 17, "t": 206, "sender": "Kate", "kind": "human", "text": "please yes, cut the video"}
+{"id": 18, "t": 224, "sender": "Kate", "kind": "human", "text": "maybe we should also rewrite the empty states while we're in there"}
+{"id": 19, "t": 237, "sender": "Zoe", "kind": "human", "text": "that's a separate project imo"}
+{"id": 20, "t": 250, "sender": "Kate", "kind": "human", "text": "fair"}
+{"id": 21, "t": 266, "sender": "Ibrahim", "kind": "human", "text": "timing. can this make the 3.2 release?"}
+{"id": 22, "t": 279, "sender": "Kate", "kind": "human", "text": "4 screens plus the flag... yes if design is final by friday"}
+{"id": 23, "t": 290, "sender": "Zoe", "kind": "human", "text": "design will be final by friday"}
+{"id": 24, "t": 299, "sender": "Ibrahim", "kind": "human", "text": "great, so onboarding redesign ships in 3.2"}
+{"id": 25, "t": 310, "sender": "Kate", "kind": "human", "text": "yep"}
+{"id": 26, "t": 322, "sender": "Zoe", "kind": "human", "text": "🎉"}

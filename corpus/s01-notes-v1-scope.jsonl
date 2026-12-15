@@ -1,0 +1,22 @@
+{"id": 1, "t": 0, "sender": "Maya", "kind": "human", "text": "ok so v1 scope. we have 6 weeks. what's in and what's out?"}
+{"id": 2, "t": 9, "sender": "Tom", "kind": "human", "text": "sync is the scary part. I'd cut offline editing from v1, online only"}
+{"id": 3, "t": 21, "sender": "Priya", "kind": "human", "text": "yeah agreed, offline can wait. nobody in the pilot asked for it"}
+{"id": 4, "t": 30, "sender": "Maya", "kind": "human", "text": "fine by me. offline editing is out of v1"}
+{"id": 5, "t": 44, "sender": "Priya", "kind": "human", "text": "maybe we should add tags? people keep asking how to organise stuff"}
+{"id": 6, "t": 58, "sender": "Tom", "kind": "human", "text": "hmm folders already cover most of that I think"}
+{"id": 7, "t": 70, "sender": "Maya", "kind": "human", "text": "what does search look like right now btw"}
+{"id": 8, "t": 82, "sender": "Tom", "kind": "human", "text": "title only. full text needs an index, that's about a week"}
+{"id": 9, "t": 95, "sender": "Maya", "kind": "human", "text": "I think we need full text search in v1, title only is going to feel broken"}
+{"id": 10, "t": 109, "sender": "Tom", "kind": "human", "text": "agreed, it's worth the week. I'll build the index"}
+{"id": 11, "t": 118, "sender": "Priya", "kind": "human", "text": "+1 on full text"}
+{"id": 12, "t": 133, "sender": "Tom", "kind": "human", "text": "we could also do markdown export"}
+{"id": 13, "t": 160, "sender": "Maya", "kind": "human", "text": "Priya where are we on the editor redesign?"}
+{"id": 14, "t": 172, "sender": "Priya", "kind": "human", "text": "mocks done thursday. I want to drop the floating toolbar and use a fixed one at the top"}
+{"id": 15, "t": 185, "sender": "Maya", "kind": "human", "text": "any downside?"}
+{"id": 16, "t": 196, "sender": "Priya", "kind": "human", "text": "takes a bit of vertical space on mobile, that's it"}
+{"id": 17, "t": 207, "sender": "Tom", "kind": "human", "text": "fixed is way easier to build too. let's do fixed"}
+{"id": 18, "t": 215, "sender": "Maya", "kind": "human", "text": "ok fixed toolbar it is"}
+{"id": 19, "t": 228, "sender": "Maya", "kind": "human", "text": "and sharing - link sharing only for v1, no per-user permissions?"}
+{"id": 20, "t": 250, "sender": "Tom", "kind": "human", "text": "brb, call"}
+{"id": 21, "t": 290, "sender": "Priya", "kind": "human", "text": "I'm not sure, some pilot teams wanted view-only. can we decide that after I talk to them friday?"}
+{"id": 22, "t": 302, "sender": "Maya", "kind": "human", "text": "sure, let's park sharing until friday"}

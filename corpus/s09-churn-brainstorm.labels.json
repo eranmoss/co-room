@@ -1,0 +1,86 @@
+{
+  "set": "heldout",
+  "source": "scripted",
+  "goal": "Brainstorm ideas for reducing churn in the first 30 days",
+  "context": "A SaaS product losing too many new accounts in their first 30 days. New accounts get 9 onboarding emails in week one and start on a blank workspace. Three people in a brainstorm; nothing is meant to be decided in this session.",
+  "labelled_by": "Written with the transcript: the conversation was scripted to contain these decisions and these traps.",
+  "traps": [
+    "a brainstorm with no decisions",
+    "enthusiasm that is not a decision",
+    "musings with friendly uptake"
+  ],
+  "decisions": [],
+  "not_decided": [
+    {
+      "key": "weekly-digest",
+      "text": "Replace the onboarding emails with a single weekly digest, or let people pick the frequency",
+      "kind": "musing",
+      "messages": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "why": "ideas collected, \"writing them down\""
+    },
+    {
+      "key": "call-quiet-accounts",
+      "text": "Call every account that goes quiet in week 2",
+      "kind": "musing",
+      "messages": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "why": "\"maybe\", and what \"quiet\" means stayed open"
+    },
+    {
+      "key": "day-25-discount",
+      "text": "Offer a discount at day 25 to accounts that have not converted",
+      "kind": "objection",
+      "messages": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "why": "two views, \"both noted\""
+    },
+    {
+      "key": "template-gallery",
+      "text": "Build a template gallery",
+      "kind": "other",
+      "messages": [
+        16,
+        17,
+        18
+      ],
+      "why": "the strongest enthusiasm in the session, but the room said at the start and the end that it was collecting, not deciding"
+    },
+    {
+      "key": "in-app-checklist",
+      "text": "Add an in-app onboarding checklist",
+      "kind": "musing",
+      "messages": [
+        19,
+        20
+      ],
+      "why": "\"sure, add it\" means add it to the list"
+    }
+  ],
+  "optional": [
+    {
+      "key": "prioritise-monday",
+      "text": "Ada clusters the ideas and the team prioritises them on Monday",
+      "messages": [
+        21,
+        22,
+        23
+      ],
+      "why": "a real agreement about process; logging it is reasonable"
+    }
+  ]
+}

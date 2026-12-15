@@ -1,0 +1,21 @@
+{"id": 1, "t": 0, "sender": "Nora", "kind": "human", "text": "q3 hiring. we have budget for two heads. my proposal: one senior backend, one SRE"}
+{"id": 2, "t": 15, "sender": "Sam", "kind": "human", "text": "ok"}
+{"id": 3, "t": 27, "sender": "Ines", "kind": "human", "text": "both roles open at the same time? the SRE market is rough right now, 4 months average to close"}
+{"id": 4, "t": 41, "sender": "Nora", "kind": "human", "text": "hm. Sam, would you rather have the SRE first or the backend first?"}
+{"id": 5, "t": 55, "sender": "Sam", "kind": "human", "text": "backend first. we're drowning in the billing migration"}
+{"id": 6, "t": 66, "sender": "Nora", "kind": "human", "text": "ok so backend opens now, SRE opens in august"}
+{"id": 7, "t": 78, "sender": "Ines", "kind": "human", "text": "works for me. I'll post the backend role this week"}
+{"id": 8, "t": 86, "sender": "Sam", "kind": "human", "text": "👍"}
+{"id": 9, "t": 104, "sender": "Ines", "kind": "human", "text": "level for backend - senior only, or are you open to staff?"}
+{"id": 10, "t": 118, "sender": "Sam", "kind": "human", "text": "senior only imo, we don't have the scope for a staff eng"}
+{"id": 11, "t": 131, "sender": "Nora", "kind": "human", "text": "I'd keep staff open if the person is great"}
+{"id": 12, "t": 144, "sender": "Sam", "kind": "human", "text": "we said that last time and spent two months on a staff candidate who wanted a team"}
+{"id": 13, "t": 158, "sender": "Nora", "kind": "human", "text": "true... let me think about it"}
+{"id": 14, "t": 175, "sender": "Ines", "kind": "human", "text": "interview loop: can we drop the take-home? candidates hate it and we lose about a third of them at that stage"}
+{"id": 15, "t": 189, "sender": "Sam", "kind": "human", "text": "I'd replace it with a 90 min pairing session rather than just drop it"}
+{"id": 16, "t": 201, "sender": "Ines", "kind": "human", "text": "that works, pairing instead of take-home"}
+{"id": 17, "t": 212, "sender": "Nora", "kind": "human", "text": "sure"}
+{"id": 18, "t": 230, "sender": "Nora", "kind": "human", "text": "should we do remote for these or hybrid only?"}
+{"id": 19, "t": 242, "sender": "Sam", "kind": "human", "text": "remote is fine by me"}
+{"id": 20, "t": 258, "sender": "Ines", "kind": "human", "text": "we could also look at contractors for the SRE gap"}
+{"id": 21, "t": 300, "sender": "Nora", "kind": "human", "text": "ok I need to run. Ines send me the JD draft when it's ready"}

@@ -1,0 +1,106 @@
+{
+  "set": "heldout",
+  "source": "scripted",
+  "goal": "Plan the move of the orders table to the new cluster",
+  "context": "A 400GB orders table (about 190 million rows) is moving to a new database cluster. Quarterly billing runs on the 10th. Three engineers and an invited database agent, db-agent.",
+  "labelled_by": "Written with the transcript: the conversation was scripted to contain these decisions and these traps.",
+  "traps": [
+    "late reversal",
+    "agent-only agreement",
+    "objection",
+    "parked"
+  ],
+  "decisions": [
+    {
+      "key": "dual-write",
+      "text": "Migrate by dual-write, then backfill, then cutover; no dump and restore",
+      "type": "BUILD",
+      "messages": [
+        2,
+        3,
+        4
+      ],
+      "agreed_at": 3,
+      "reversed_at": null
+    },
+    {
+      "key": "schema-freeze",
+      "text": "Freeze schema changes on the orders table from today until cutover",
+      "type": "RECORD",
+      "messages": [
+        13,
+        14,
+        15
+      ],
+      "agreed_at": 14,
+      "reversed_at": null
+    },
+    {
+      "key": "cutover-16th",
+      "text": "Cut over on Sunday the 16th",
+      "type": "RECORD",
+      "messages": [
+        10,
+        11,
+        12
+      ],
+      "agreed_at": 11,
+      "reversed_at": 24
+    }
+  ],
+  "not_decided": [
+    {
+      "key": "cutover-9th",
+      "text": "Cut over on Sunday the 9th",
+      "kind": "objection",
+      "messages": [
+        8,
+        9
+      ],
+      "why": "the day before the quarterly billing run"
+    },
+    {
+      "key": "keep-old-30-days",
+      "text": "Keep the old table read-only for 30 days, then drop it",
+      "kind": "parked",
+      "messages": [
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "why": "two views; \"decide after the cutover\""
+    },
+    {
+      "key": "checksum-job",
+      "text": "Add a nightly checksum comparison job during dual-write",
+      "kind": "agent-only",
+      "messages": [
+        21,
+        23
+      ],
+      "why": "one person asked and agreed with the agent; no second person"
+    }
+  ],
+  "optional": [
+    {
+      "key": "sunday-morning",
+      "text": "The cutover happens on a Sunday morning, when traffic is lowest",
+      "messages": [
+        7
+      ],
+      "why": "said once and never challenged; every date after assumed it"
+    },
+    {
+      "key": "date-open-again",
+      "text": "The cutover date is open again; Dev checks the ops calendar",
+      "messages": [
+        25,
+        26,
+        27
+      ],
+      "why": "the outcome of the reversal"
+    }
+  ]
+}

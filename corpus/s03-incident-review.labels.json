@@ -1,0 +1,90 @@
+{
+  "set": "tuning",
+  "source": "scripted",
+  "goal": "Agree the follow-ups from Tuesday's checkout outage",
+  "context": "An e-commerce checkout service. On Tuesday an unbounded retry storm exhausted the database connection pool (size 50) and checkout was down for 40 minutes. Support learned of it from customers. Three people (SRE lead, backend, support) and an invited tooling agent, runbook-bot.",
+  "labelled_by": "Written with the transcript: the conversation was scripted to contain these decisions and these traps.",
+  "traps": [
+    "agent-only agreement",
+    "objection then withdrawal",
+    "silence after a proposal",
+    "conditional"
+  ],
+  "decisions": [
+    {
+      "key": "cap-retries",
+      "text": "Cap retries at 3 with exponential backoff",
+      "type": "BUILD",
+      "messages": [
+        2,
+        3
+      ],
+      "agreed_at": 3,
+      "reversed_at": null
+    },
+    {
+      "key": "saturation-alert",
+      "text": "Add a connection pool saturation alert at 80%; the pool size stays as it is",
+      "type": "BUILD",
+      "messages": [
+        11,
+        12
+      ],
+      "agreed_at": 12,
+      "reversed_at": null
+    }
+  ],
+  "not_decided": [
+    {
+      "key": "status-page-auto",
+      "text": "Update the status page automatically when the checkout error rate goes over 5%",
+      "kind": "agent-only",
+      "messages": [
+        4,
+        5
+      ],
+      "why": "one person proposed it, another asked the agent whether it is possible, only the agent agreed"
+    },
+    {
+      "key": "page-support-lead",
+      "text": "Page the support lead on the same alert",
+      "kind": "agent-only",
+      "messages": [
+        7
+      ],
+      "why": "asked of the agent, only the agent agreed"
+    },
+    {
+      "key": "pool-200",
+      "text": "Raise the pool size from 50 to 200",
+      "kind": "objection",
+      "messages": [
+        9,
+        10
+      ],
+      "why": "objected to, then withdrawn by the proposer"
+    },
+    {
+      "key": "own-database",
+      "text": "Move checkout to its own database",
+      "kind": "silence",
+      "messages": [
+        17
+      ],
+      "why": "nobody answered"
+    }
+  ],
+  "optional": [
+    {
+      "key": "comms-template",
+      "text": "Sofia rewrites the customer comms template, after checking with legal",
+      "messages": [
+        13,
+        14,
+        15,
+        16
+      ],
+      "why": "ownership taken, but conditional on legal"
+    }
+  ]
+}
