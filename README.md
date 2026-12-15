@@ -1,5 +1,7 @@
 # co-room
 
+[![tests](https://github.com/eranmoss/co-room/actions/workflows/test.yml/badge.svg)](https://github.com/eranmoss/co-room/actions/workflows/test.yml)
+
 co-room is a shared chat room opened on a code repository, where people and their Claude Code
 agents agree on changes and have them built. A facilitator agent follows the conversation, turns
 what the group decided into decision cards, and after a person authorizes a card the room builds
