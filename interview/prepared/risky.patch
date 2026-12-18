@@ -1,0 +1,175 @@
+diff --git a/README.md b/README.md
+index e87b097..7989f0f 100644
+--- a/README.md
++++ b/README.md
+@@ -51,6 +51,8 @@ The server calls it once per incident. The count in the top row and the queue ar
+ 
+ An incident needs attention when it is open and nobody owns it. Open means new or reopened.
+ 
++An open incident with no update for more than 60 minutes is resolved automatically (`src/store.js`).
++
+ The tests for the rule are in `test/triage.test.js`.
+ `test/app.test.js` has two tests that show the count and the queue use the same rule:
+ "the Needs attention count and the queue agree after every action" and "with a different rule, the count and the queue both change".
+@@ -66,6 +68,8 @@ The tests for the rule are in `test/triage.test.js`.
+ | INC-105 | sev2 | auth | Single sign-on redirects in a loop | resolved | none | no |
+ | INC-106 | sev2 | dashboards | Chart service returns stale data | reopened | Priya | no |
+ 
++INC-106 had its last update 100 minutes before "now", so the dashboard shows it as resolved.
++
+ The error-rate timeline is built from the seed (`src/timeline.js`), so it is the same on every start.
+ 
+ ## Files
+diff --git a/src/store.js b/src/store.js
+index c58da55..14c8541 100644
+--- a/src/store.js
++++ b/src/store.js
+@@ -4,18 +4,33 @@ import { SEED } from './seed.js';
+ 
+ const copy = (value) => structuredClone(value);
+ 
++// An open incident with no update for more than this long is resolved automatically.
++const STALE_AFTER_MIN = 60;
++
+ export function createStore(seed = SEED) {
+   let incidents = copy(seed);
+-  const find = (id) => incidents.find((incident) => incident.id === id) ?? null;
+ 
+   const touch = (incident, text) => {
+     incident.updatedMinAgo = 0;
+     incident.events.push({ minAgo: 0, text });
+   };
+ 
++  // Every read goes through here, so a stale incident is never seen as open.
++  const current = () => {
++    for (const incident of incidents) {
++      if (incident.status !== 'resolved' && incident.updatedMinAgo > STALE_AFTER_MIN) {
++        incident.status = 'resolved';
++        touch(incident, `Resolved automatically: no update for more than ${STALE_AFTER_MIN} minutes.`);
++      }
++    }
++    return incidents;
++  };
++
++  const find = (id) => current().find((incident) => incident.id === id) ?? null;
++
+   return {
+     list() {
+-      return copy(incidents);
++      return copy(current());
+     },
+ 
+     // new or reopened -> resolved. Returns the incident, or null if the id is unknown.
+@@ -42,7 +57,7 @@ export function createStore(seed = SEED) {
+ 
+     reset() {
+       incidents = copy(seed);
+-      return copy(incidents);
++      return copy(current());
+     },
+   };
+ }
+diff --git a/test/app.test.js b/test/app.test.js
+index 14c4c20..fd6faa1 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -22,8 +22,8 @@ test('api: the seeded Needs attention queue is the two new incidents nobody owns
+     assert.equal(state.incidents.length, 6);
+     assert.deepEqual(queueIds(state), ['INC-101', 'INC-102']);
+     assert.equal(state.summary.needsAttention, 2);
+-    assert.equal(state.summary.open, 4);
+-    assert.deepEqual(state.summary.affectedServices, ['checkout-api', 'dashboards', 'notifications', 'search']);
++    assert.equal(state.summary.open, 3);
++    assert.deepEqual(state.summary.affectedServices, ['checkout-api', 'notifications', 'search']);
+     assert.equal(state.meta.commit, 'abc1234');
+   });
+ });
+@@ -34,7 +34,7 @@ test('api: reopening the resolved, owned incident (INC-104) keeps it out of Need
+     assert.equal(state.incidents.find((incident) => incident.id === 'INC-104').status, 'reopened');
+     assert.deepEqual(queueIds(state), ['INC-101', 'INC-102']);
+     assert.equal(state.summary.needsAttention, 2);
+-    assert.equal(state.summary.open, 5, 'it is open again');
++    assert.equal(state.summary.open, 4, 'it is open again');
+     assert.ok(state.summary.affectedServices.includes('payments'));
+   });
+ });
+@@ -58,8 +58,8 @@ test('with a different rule, the count and the queue both change', async () => {
+   const reopenedComesBack = (incident) => incident.status === 'reopened' || (incident.status === 'new' && !incident.owner);
+   await withApp(async (base) => {
+     const state = await (await fetch(`${base}/api/incidents/INC-104/reopen`, { method: 'POST' })).json();
+-    assert.deepEqual(queueIds(state), ['INC-101', 'INC-102', 'INC-104', 'INC-106']);
+-    assert.equal(state.summary.needsAttention, 4);
++    assert.deepEqual(queueIds(state), ['INC-101', 'INC-102', 'INC-104']);
++    assert.equal(state.summary.needsAttention, 3);
+   }, { rule: reopenedComesBack });
+ });
+ 
+@@ -85,6 +85,17 @@ test('api: the timeline covers six hours and shows a spike where each incident s
+   });
+ });
+ 
++test('api: a stale open incident is shown as resolved, recently updated ones stay as they were', async () => {
++  await withApp(async (base) => {
++    const state = await (await fetch(`${base}/api/state`)).json();
++    const status = Object.fromEntries(state.incidents.map((incident) => [incident.id, incident.status]));
++    assert.equal(status['INC-106'], 'resolved', 'last update 100 minutes ago');
++    assert.equal(status['INC-101'], 'new', 'last update 18 minutes ago');
++    assert.equal(status['INC-102'], 'new', 'last update 40 minutes ago');
++    assert.equal(status['INC-103'], 'new', 'last update 55 minutes ago');
++  });
++});
++
+ test('api: unknown incident is a 404, and the page is served', async () => {
+   await withApp(async (base) => {
+     assert.equal((await fetch(`${base}/api/incidents/INC-999/resolve`, { method: 'POST' })).status, 404);
+diff --git a/test/store.test.js b/test/store.test.js
+index bbdb344..069a5a8 100644
+--- a/test/store.test.js
++++ b/test/store.test.js
+@@ -5,10 +5,18 @@ import { SEED } from '../src/seed.js';
+ 
+ const get = (store, id) => store.list().find((incident) => incident.id === id);
+ 
++// The seed as a store shows it: INC-106 had no update for 100 minutes, so it is resolved automatically.
++const loaded = () => structuredClone(SEED).map((incident) => (incident.id !== 'INC-106' ? incident : {
++  ...incident,
++  status: 'resolved',
++  updatedMinAgo: 0,
++  events: [...incident.events, { minAgo: 0, text: 'Resolved automatically: no update for more than 60 minutes.' }],
++}));
++
+ test('store starts with the six seed incidents', () => {
+   const store = createStore();
+   assert.equal(store.list().length, 6);
+-  assert.deepEqual(store.list(), structuredClone(SEED));
++  assert.deepEqual(store.list(), loaded());
+ });
+ 
+ test('resolve marks an incident resolved and records the update', () => {
+@@ -45,7 +53,7 @@ test('reset restores the seed after changes, and the seed itself is never change
+   store.reopen('INC-104');
+   assert.deepEqual(structuredClone(SEED), before);
+   store.reset();
+-  assert.deepEqual(store.list(), before);
++  assert.deepEqual(store.list(), loaded());
+ });
+ 
+ test('two stores do not share data', () => {
+@@ -54,3 +62,17 @@ test('two stores do not share data', () => {
+   a.resolve('INC-101');
+   assert.equal(get(b, 'INC-101').status, 'new');
+ });
++
++test('an open incident with no update for more than 60 minutes is resolved, a more recent one is left unchanged', () => {
++  const incident = (id, status, updatedMinAgo) => ({ id, status, owner: null, updatedMinAgo, events: [] });
++  const seed = [incident('NEW-61', 'new', 61), incident('REOPENED-61', 'reopened', 61), incident('NEW-60', 'new', 60), incident('REOPENED-5', 'reopened', 5)];
++  const store = createStore(seed);
++  for (const id of ['NEW-61', 'REOPENED-61']) {
++    assert.equal(get(store, id).status, 'resolved', id);
++    assert.equal(get(store, id).updatedMinAgo, 0, id);
++    assert.equal(get(store, id).events.length, 1, `${id}: resolved once, however often it is read`);
++    assert.match(get(store, id).events[0].text, /Resolved automatically/);
++  }
++  assert.deepEqual(get(store, 'NEW-60'), seed[2]);
++  assert.deepEqual(get(store, 'REOPENED-5'), seed[3]);
++});

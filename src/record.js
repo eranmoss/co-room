@@ -3,6 +3,7 @@ import { join, basename } from 'node:path';
 import { homedir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { createWorktree, removeWorktree, worktreeRoot } from './executor.js';
+import { verdictLine } from './verify.js';
 
 // The session record (section 7). On close the room writes one Markdown file into the repository,
 // on a branch like any other room work, so the record travels with the code and enters it through a
@@ -28,7 +29,7 @@ export function buildRecord(db, { sessionId, publicUrl = null } = {}) {
     const w = work.filter((x) => x.decisionId === d.id && ['completed', 'simulated'].includes(x.status)).pop();
     const a = w && w.artifacts ? w.artifacts : null;
     const ev = d.evidence || {};
-    return `- **#${d.id} v${d.version}** (${d.type}, ${d.status}${d.carriedOver ? ', carried over' : ''}) ${d.text}\n  proposed by ${name(d.proposerId)}${(ev.supporters || []).length ? `; agreed by ${ev.supporters.map((x) => name(x.participantId)).join(', ')}` : ''}${d.objectionBy ? `; objection by ${name(d.objectionBy)}` : ''}${votesFor(d)}${a && a.branch ? `\n  implemented on branch \`${a.branch}\`${a.compareUrl ? ` · [open a pull request](${a.compareUrl})` : a.pushed ? ' (pushed)' : ' (local branch)'}` : ''}`;
+    return `- **#${d.id} v${d.version}** (${d.type}, ${d.status}${d.carriedOver ? ', carried over' : ''}) ${d.text}\n  proposed by ${name(d.proposerId)}${(ev.supporters || []).length ? `; agreed by ${ev.supporters.map((x) => name(x.participantId)).join(', ')}` : ''}${d.objectionBy ? `; objection by ${name(d.objectionBy)}` : ''}${votesFor(d)}${a && a.branch ? `\n  implemented on branch \`${a.branch}\`${a.compareUrl ? ` · [open a pull request](${a.compareUrl})` : a.pushed ? ' (pushed)' : ' (local branch)'}${verdictLine(a.check) ? `\n  ${verdictLine(a.check)}` : ''}` : ''}`;
   };
   const group = (title, statuses) => { const items = decisions.filter((d) => statuses.includes(d.status)); return items.length ? `\n### ${title}\n\n${items.map(line).join('\n')}\n` : ''; };
   const sect = (k) => (now && now.sections && now.sections[k]) ? String(now.sections[k]).trim() : '';

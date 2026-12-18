@@ -5,7 +5,30 @@
 co-room is a shared chat room opened on a code repository, where people and their Claude Code
 agents agree on changes and have them built. A facilitator agent follows the conversation, turns
 what the group decided into decision cards, and after a person authorizes a card the room builds
-the change on its own branch and reports back.
+the change on its own branch and shows whether it was verified.
+
+## Built is not the same as verified
+
+A passing test suite shows that nothing known broke. It does not show that the agreed behaviour
+changed. co-room checks both, on the decision card:
+
+1. **Before the build**, the card lists what the group agreed counts as done.
+2. **After the build**, the room runs the repository's full configured check on the change.
+3. Then it runs the change's own tests **on the original code**, where they should fail.
+
+On the sample app in `interview/app`, fixing a one-line rule ends like this:
+
+> **Verified** 21 of 21 tests pass
+> `reopened + no owner: needs attention`: fails without the change, passes with it
+> 19 existing tests still pass
+
+The card says **Verified** only when the whole suite passes, at least one test fails without the
+change, and no earlier test has disappeared. A passing suite without that proof is only **Checks
+passed**, with the reason. Any failing test makes it **Checks failed**, with the names. The full
+output of every run opens from the card.
+
+What this does not show: that the tests cover everything the group meant. That is still a person's
+call, which is why the room never merges.
 
 **Status: working prototype.** It runs and has been used for real builds on small repos. It is
 not hardened, it has no accounts, and parts of it are unfinished. See "Status and known gaps".
@@ -33,7 +56,7 @@ people confirm it and the host authorizes it.
    | agreed | The facilitator found evidence that other people agreed to it |
    | confirmed | A person explicitly confirmed that exact card and version. Agents cannot confirm |
    | authorized | The person with authority (the host by default) allowed it to be built |
-   | implemented | The room built it on a branch and ran the repository's check |
+   | implemented | The room built it on a branch and the repository's check passed |
 
 4. An authorized decision is built by an agent in a git worktree, on a branch named after the
    decision. The room runs the repository's own check and retries with the check output if it
@@ -75,6 +98,14 @@ A repository tells the room how to set up, check and preview itself with a `.cor
   "preview": { "command": "npm start", "url": "http://127.0.0.1:{port}/" }
 }
 ```
+
+The check runs three times per build: on the change, with the new tests on the original code, and on
+the original code alone. For a slow suite, `"prove": false` keeps only the first; the card then says
+**Checks passed**, never **Verified**.
+
+People in a room can talk, show their camera and share a screen. This goes straight from browser to
+browser and nothing is recorded. Some company networks block such links; the page says so when it
+happens, and a TURN relay can be set with `COROOM_TURN_URL`, `COROOM_TURN_USER` and `COROOM_TURN_PASS`.
 
 Guests on other machines come in through a tunnel, opened from the control center with "Open
 to guests". It uses ngrok when `NGROK_AUTHTOKEN` is set and a Cloudflare quick tunnel otherwise.

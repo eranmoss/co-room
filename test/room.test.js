@@ -384,9 +384,9 @@ test('media: rtc signalling is relayed to one participant only, media state ride
       assert.deepEqual(gotB.data, { description: { type: 'offer', sdp: 'x' } });
       let leaked = null; try { leaked = await waitFor(c, (m) => m.type === 'rtc', 2); } catch { /* expected: nothing */ }
       assert.equal(leaked, null, 'signalling is not broadcast');
-      b.send(JSON.stringify({ type: 'media', mic: true, voice: false, screen: true }));
+      b.send(JSON.stringify({ type: 'media', mic: true, voice: false, camera: true, screen: true }));
       const pr = await waitFor(a, (m) => m.type === 'presence' && m.media && m.media[danaId]);
-      assert.deepEqual(pr.media[danaId], { mic: true, voice: false, screen: true });
+      assert.deepEqual(pr.media[danaId], { mic: true, voice: false, camera: true, screen: true });
       b.send(JSON.stringify({ type: 'message', text: 'we should ship friday', spoken: true }));
       const sp = await waitFor(a, (m) => m.type === 'message' && m.message.text === 'we should ship friday');
       assert.deepEqual(sp.message.ref, { spoken: true, lang: null });

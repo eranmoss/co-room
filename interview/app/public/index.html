@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>On-Call Triage</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d0e12'/%3E%3Cpath d='M5 21h5l3-10 5 14 3-9h6' fill='none' stroke='%23ff780a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <span class="crumb">On-call</span>
+      <span class="sep" aria-hidden="true">/</span>
+      <h1>On-Call Triage</h1>
+      <span class="chip chip-demo" title="Every incident on this page is made up">Demo data</span>
+    </div>
+    <div class="tools">
+      <span class="chip"><span class="live" aria-hidden="true"></span>Last 6 hours</span>
+      <button type="button" class="btn" id="reset">Reset demo data</button>
+    </div>
+  </header>
+
+  <p class="error" id="error" role="alert" hidden></p>
+
+  <div class="grid">
+    <section class="panel stat stat-open" aria-label="Open incidents">
+      <h2>Open incidents</h2>
+      <div class="stat-body"><span class="num" id="stat-open">0</span><span class="unit" id="stat-open-note"></span></div>
+    </section>
+    <section class="panel stat stat-hot" aria-label="Needs attention">
+      <h2>Needs attention</h2>
+      <div class="stat-body"><span class="num" id="stat-attention">0</span><span class="unit" id="stat-attention-note"></span></div>
+    </section>
+    <section class="panel stat stat-services" aria-label="Affected services">
+      <h2>Affected services</h2>
+      <div class="stat-body"><span class="num" id="stat-services">0</span><ul class="services" id="services"></ul></div>
+    </section>
+    <section class="panel stat stat-rate" aria-label="Error rate now">
+      <h2>Error rate now</h2>
+      <div class="stat-body"><span class="num" id="stat-rate">0</span><span class="unit" id="stat-rate-note"></span></div>
+    </section>
+
+    <section class="panel wide" aria-label="Error rate, last 6 hours">
+      <div class="panel-head">
+        <h2>Error rate, all services <span class="hint">· click a marker to open its incident</span></h2>
+        <ul class="legend">
+          <li><span class="swatch bg-rate"></span>% of requests failing</li>
+          <li><span class="swatch swatch-dash"></span>alert threshold 2%</li>
+        </ul>
+      </div>
+      <svg class="chart" id="chart" viewBox="0 0 900 270" role="group" aria-label="Error rate over the last six hours with one marker per incident"></svg>
+    </section>
+
+    <section class="panel narrow detail" id="detail" aria-label="Incident" aria-live="polite"></section>
+
+    <section class="panel full queue" aria-label="Incidents">
+      <div class="panel-head">
+        <nav class="tabs" role="tablist" aria-label="Views">
+          <button type="button" role="tab" class="tab" id="tab-all" data-view="all" aria-controls="board">
+            All incidents <span class="count" id="count-all">0</span>
+          </button>
+          <button type="button" role="tab" class="tab" id="tab-attention" data-view="attention" aria-controls="board">
+            Needs attention <span class="count count-hot" id="count-attention">0</span>
+          </button>
+        </nav>
+      </div>
+      <div class="row row-head" id="sorters">
+        <button type="button" class="sort" data-sort="severity">Severity</button>
+        <button type="button" class="sort" data-sort="id">Incident</button>
+        <button type="button" class="sort" data-sort="service">Service</button>
+        <button type="button" class="sort" data-sort="status">Status</button>
+        <button type="button" class="sort" data-sort="owner">Owner</button>
+        <button type="button" class="sort" data-sort="updated">Last update</button>
+        <span></span>
+      </div>
+      <ul class="board" id="board" role="tabpanel"></ul>
+      <p class="empty" id="empty" hidden>Nothing needs attention right now.</p>
+    </section>
+  </div>
+
+  <footer class="colophon">
+    <span>Made-up incidents, kept in memory. Changes are lost on restart.</span>
+    <span class="build" id="build" title="The checkout and port this server is running from"></span>
+  </footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

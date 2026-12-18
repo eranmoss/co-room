@@ -6,7 +6,7 @@ import { homedir } from 'node:os';
 import { existsSync } from 'node:fs';
 import { createSession, openSession, links, POLICIES, reopenSession, carryOver } from '../src/session.js';
 import { startServer } from '../src/server.js';
-import { verifiedTunnel } from '../src/tunnel.js';
+import { GuestAccess } from '../src/tunnel.js';
 import { startApp } from '../src/app.js';
 import { loadRoomEnv } from '../src/env.js';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -160,46 +160,41 @@ async function serve() {
   const pre = openSession(dbPath);
   if (o.tunnel && pre.session.closedAt) { pre.db.close(); throw new Error('this session is closed; a closed session is never exposed'); }
   pre.db.close();
-  let tunnel = null;
   let room = null;
+  const guests = new GuestAccess({ port: Number(o.port), host: o.host, log: (t) => console.log(`  ${t} … checking`) });
   const shutdown = async (why) => {
     process.stdout.write(`\n${why}\n`);
-    if (tunnel) { await tunnel.stop(); console.log('tunnel closed: the room is no longer reachable from outside'); tunnel = null; }
+    if (guests.tunnel) { await guests.close(); console.log('tunnel closed: the room is no longer reachable from outside'); }
     if (room) room.close();
     process.exit(0);
   };
-  room = await startServer({ dbPath, port: Number(o.port), host: o.host, onClosed: () => shutdown('session closed by the host; shutting down') });
-  const { url, db } = room;
-  const s = db.getSession();
-  const l = links(s, url);
+  room = await startServer({ dbPath, port: Number(o.port), host: o.host, guests, onClosed: () => shutdown('session closed by the host; shutting down') });
+  const s = room.db.getSession();
+  const l = links(s, room.url);
   console.log(`room: ${s.goal || '(no goal yet; the facilitator will ask for it)'}\nrepo: ${s.repo}\nstate: ${dbPath}\nfacilitator: Claude Code in that repo (${process.env.COROOM_DRIVER === 'fake' ? 'FAKE driver, silent' : `model ${process.env.COROOM_MODEL || 'sonnet'}, effort ${process.env.COROOM_EFFORT || 'low'}, budget $${process.env.COROOM_PASS_BUDGET_USD || 1}/pass`})\n\nhost link (keep it):   ${l.host}\njoin link (share it):  ${l.join}`);
+  console.log(`spend limit for this room: $${room.budget.state().capUsd.toFixed(2)} (COROOM_ROOM_BUDGET_USD)`);
   process.on('SIGINT', () => shutdown('stopping; the session survives and \'coroom serve\' brings it back'));
   process.on('SIGTERM', () => shutdown('stopping'));
-  if (!o.tunnel) { console.log(`\nLocal only. Add --tunnel to let guests elsewhere ask to enter. Ctrl-C stops the server.`); return; }
-  try {
-    console.log('\nopening a public address and checking it answers (this can take a minute)…');
-    tunnel = await verifiedTunnel({ port: Number(o.port), host: o.host, onAttempt: (i, u) => console.log(`  attempt ${i}: ${u} … checking`), onExit: () => { tunnel = null; console.log('\ntunnel process ended; the room is local only again'); } });
-  } catch (e) {
-    console.error(`tunnel failed: ${e.message}\nThe room is serving locally only.`);
-    return;
-  }
-  room.close(); // restart the server with the public URL known, so pages can show the warning
-  room = await startServer({ dbPath, port: Number(o.port), host: o.host, publicUrl: tunnel.url, onClosed: () => shutdown('session closed by the host; shutting down') });
-  const pl = links(s, tunnel.url);
-  const banner = () => `\n${'!'.repeat(72)}\n!!  SESSION OPEN AND REACHABLE FROM THE INTERNET: ${tunnel.url}\n!!  ${room.onlineCount()} connected. Only people you let in can enter. Ctrl-C or close the session to shut the door.\n!!  (a new address takes about 10 seconds to resolve)\n${'!'.repeat(72)}\n\nhost link (public):  ${pl.host}\njoin link (public):  ${pl.join}\n`;
-  console.log(banner());
+  // A bug in one request must not take the room away from everyone in it.
+  process.on('unhandledRejection', (e) => console.error('unexpected error:', e?.message ?? e));
+
   const idleMin = Number(o['tunnel-idle']) || 30;
   let idleSince = Date.now();
-  const tick = setInterval(async () => {
-    if (!tunnel) return clearInterval(tick);
-    const n = room.onlineCount();
-    if (n > 0) idleSince = Date.now();
-    const idle = Math.round((Date.now() - idleSince) / 60000);
-    process.stdout.write(`[${new Date().toLocaleTimeString()}] OPEN via tunnel · ${n} connected · idle ${idle} min (limit ${idleMin})\n`);
-    if (idle >= idleMin) {
-      await tunnel.stop(); tunnel = null; clearInterval(tick);
-      console.log(`nobody connected for ${idleMin} minutes: tunnel closed, the room is local only. Restart with --tunnel to open it again.`);
-    }
-  }, 60000);
-  tick.unref();
+  guests.onChange((g) => {
+    if (g.status === 'down') console.log(`\nguest link is down: ${g.error}. The host can get a new one from the page.`);
+    if (g.status !== 'open') return;
+    idleSince = Date.now();
+    const pl = links(s, g.url);
+    console.log(`\n${'!'.repeat(72)}\n!!  SESSION OPEN AND REACHABLE FROM THE INTERNET: ${g.url}\n!!  Only people you let in can enter. Ctrl-C or close the session to shut the door.\n!!  (a new address takes about 10 seconds to resolve)\n${'!'.repeat(72)}\n\nhost link (public):  ${pl.host}\njoin link (public):  ${pl.join}`);
+  });
+  setInterval(async () => {
+    if (!guests.tunnel || room.onlineCount() > 0) { idleSince = Date.now(); return; }
+    if (Date.now() - idleSince < idleMin * 60000) return;
+    await guests.close();
+    console.log(`nobody connected for ${idleMin} minutes: tunnel closed, the room is local only. Open it again from the page.`);
+  }, 60000).unref();
+
+  if (!o.tunnel) { console.log('\nLocal only. "Open to guests" in the room, or --tunnel here, lets guests elsewhere ask to enter. Ctrl-C stops the server.'); return; }
+  console.log('\nopening a public address and checking it answers (this can take a minute)…');
+  try { await guests.open(); } catch (e) { console.error(`tunnel failed: ${e.message}\nThe room is serving locally only; try again from the page.`); }
 }

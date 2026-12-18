@@ -19,5 +19,16 @@ test('the page script compiles', () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
   assert.match(js, /\[\/\]\[\/\]\(127\[\.\]0\[\.\]0\[\.\]1\|localhost\)/, 'the local-address regex is written without backslashes');
   assert.ok(js.indexOf('String.fromCharCode(9)') >= 0, 'the mention boundary check avoids regex backslashes');
+  assert.ok(js.lastIndexOf('connect(); } else if (waitToken)') > js.lastIndexOf('\nlet '), 'a reload connects only after every variable exists; earlier, it stops the whole page');
   assert.ok(js.indexOf('renderBoard') >= 0 && js.indexOf('data-ask') >= 0, 'the working surface renders cards with Ask about this');
+});
+
+test('the first screen explains itself: every state, who moves it, and the rules, without emoji that a machine may not draw', () => {
+  const h = pageHtml(), at = (x) => { const i = h.indexOf(x); assert.ok(i > 0, x); return i; };
+  for (const s of ['Proposed', 'Agreed', 'Confirmed', 'Authorized', 'Built']) at("['" + s + "', '");
+  assert.ok(at('id="story"') < at('<div id="decisions">') && at('<div id="decisions">') < at('<div id="now"'), 'states and decisions come before the summary');
+  at('What can be undone is left to the agent.<br>What cannot is enforced by rules.');
+  for (const id of ['howBtn', 'howDrawer', 'howSteps', 'agentStatus', 'askMenu', 'tabs']) at('id="' + id + '"');
+  at("btn: 'Resume builds'");   // a stopped queue says so at the top of the page, with the way out
+  assert.doesNotMatch(h, /&#12[0-9]{4};/, 'icons are drawn, not emoji');
 });

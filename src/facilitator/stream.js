@@ -1,5 +1,5 @@
-import { spawn } from 'node:child_process';
-import { agentEnv } from '../env.js';
+import { launch, terminate, failureText } from './launch.js';
+import { estimateUsd } from '../budget.js';
 
 // Claude Code headless with progress: stream-json output, one event per line. Used by the executor
 // so the room can show what the agent is doing while it works, not only the result. The tool set is
@@ -27,8 +27,10 @@ export const EXEC_DENY = [
 // The settings handed to the build agent. COROOM_EXEC_SANDBOX=1 also asks the CLI to run shell commands
 // in its operating-system sandbox (needs bubblewrap and socat on Linux); off by default because a
 // machine without them would refuse to run anything.
-// COROOM_UNRESTRICTED=1 turns the CLI's restricted mode off, for a host who needs their own settings or hooks to apply.
-export const RESTRICTED = process.env.COROOM_UNRESTRICTED === '1' ? [] : ['--restricted'];
+// --strict-mcp-config with no config means no MCP servers: --restricted alone still offers every room
+// agent the connectors on the host's own account (mail, calendar, banking), and guests' words reach them.
+// COROOM_UNRESTRICTED=1 turns both off, for a host who needs their own settings, hooks or servers to apply.
+export const RESTRICTED = process.env.COROOM_UNRESTRICTED === '1' ? [] : ['--restricted', '--strict-mcp-config'];
 
 export function execSettings({ sandbox = process.env.COROOM_EXEC_SANDBOX === '1' } = {}) {
   const s = { permissions: { deny: EXEC_DENY } };
@@ -36,25 +38,27 @@ export function execSettings({ sandbox = process.env.COROOM_EXEC_SANDBOX === '1'
   return s;
 }
 
-export function claudeStream({ model = process.env.COROOM_EXEC_MODEL || process.env.COROOM_MODEL || 'sonnet', effort = process.env.COROOM_EXEC_EFFORT || 'high', budgetUsd = Number(process.env.COROOM_EXEC_BUDGET_USD || 5), timeoutMs = 20 * 60 * 1000, bin = process.env.COROOM_CLAUDE_BIN || 'claude' } = {}) {
+export function claudeStream({ model = process.env.COROOM_EXEC_MODEL || process.env.COROOM_MODEL || 'sonnet', effort = process.env.COROOM_EXEC_EFFORT || 'high', budgetUsd = Number(process.env.COROOM_EXEC_BUDGET_USD || 5), timeoutMs = Number(process.env.COROOM_EXEC_TIMEOUT_MIN || 20) * 60000, stallMs = Number(process.env.COROOM_EXEC_STALL_MIN || 5) * 60000, bin = process.env.COROOM_CLAUDE_BIN || 'claude' } = {}) {
   return {
     kind: 'claude-stream',
     // onEvent({kind, text}) receives progress; returns {ok, text, costUsd, durationMs, error, sessionId}
-    run({ cwd, prompt, appendSystem = null, onEvent = () => {}, signal = null }) {
+    run({ cwd, prompt, appendSystem = null, onEvent = () => {}, signal = null, budgetUsd: limit = budgetUsd }) {
       return new Promise((resolve) => {
         // --restricted: the CLI ignores the host's own settings files, and confines the file tools and the
         // read-only shell commands (cat, head, ...) to the worktree. Checked against a real run: reads outside
         // the worktree, the network, git push and arbitrary node are all refused.
-        const args = ['-p', prompt, ...RESTRICTED, '--output-format', 'stream-json', '--verbose', '--permission-mode', 'acceptEdits', '--max-budget-usd', String(budgetUsd), '--tools', [...EXEC_TOOLS, 'Bash'].join(','), '--allowedTools', ...EXEC_BASH, '--settings', JSON.stringify(execSettings())];
+        const args = ['-p', prompt, ...RESTRICTED, '--output-format', 'stream-json', '--verbose', '--permission-mode', 'acceptEdits', '--max-budget-usd', String(Math.min(budgetUsd, limit)), '--tools', [...EXEC_TOOLS, 'Bash'].join(','), '--allowedTools', ...EXEC_BASH, '--settings', JSON.stringify(execSettings())];
         if (model) args.push('--model', model);
         if (effort) args.push('--effort', effort);
         if (appendSystem) args.push('--append-system-prompt', appendSystem);
-        const child = spawn(bin, args, { cwd, env: agentEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
         const t0 = Date.now();
-        let buf = '', stderr = '', result = null, sessionId = null, done = false;
-        const finish = (r) => { if (done) return; done = true; clearTimeout(timer); resolve({ ...r, durationMs: Date.now() - t0, sessionId }); };
-        const timer = setTimeout(() => { child.kill('SIGTERM'); finish({ ok: false, error: 'execution timed out' }); }, timeoutMs);
-        if (signal) signal.addEventListener('abort', () => { child.kill('SIGTERM'); finish({ ok: false, error: 'stopped', stopped: true }); }, { once: true });
+        let child = null, buf = '', stderr = '', result = null, sessionId = null, done = false, stall = null;
+        // Every way out reports a cost: the CLI's own figure, or an estimate when it was cut short.
+        const finish = (r) => { if (done) return; done = true; clearTimeout(timer); clearTimeout(stall); const ms = Date.now() - t0; resolve({ costUsd: child ? estimateUsd(ms, limit) : 0, ...r, durationMs: ms, sessionId }); };
+        const giveUp = (r) => { if (child) terminate(child); finish(r); };
+        const timer = setTimeout(() => giveUp({ ok: false, error: `stopped after ${Math.round(timeoutMs / 60000)} minutes, the time limit for one build` }), timeoutMs);
+        const alive = () => { clearTimeout(stall); stall = setTimeout(() => giveUp({ ok: false, error: `the agent went silent for ${Math.round(stallMs / 60000 * 10) / 10} minutes, so it was stopped` }), stallMs); };
+        if (signal) signal.addEventListener('abort', () => giveUp({ ok: false, error: 'stopped', stopped: true }), { once: true });
         const line = (l) => {
           let ev; try { ev = JSON.parse(l); } catch { return; }
           if (ev.type === 'system' && ev.session_id) sessionId = ev.session_id;
@@ -66,14 +70,22 @@ export function claudeStream({ model = process.env.COROOM_EXEC_MODEL || process.
           }
           if (ev.type === 'result') { result = ev; if (ev.session_id) sessionId = ev.session_id; }
         };
-        child.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { line(buf.slice(0, i)); buf = buf.slice(i + 1); } });
-        child.stderr.on('data', (d) => { stderr += d; });
-        child.on('error', (e) => finish({ ok: false, error: `could not start ${bin}: ${e.message}` }));
-        child.on('close', (code) => {
-          if (buf.trim()) line(buf);
-          if (!result) return finish({ ok: false, error: `claude exited ${code}: ${stderr.slice(0, 400)}` });
-          if (result.is_error || result.subtype !== 'success') return finish({ ok: false, error: `claude ${result.subtype ?? 'error'}: ${String(result.result ?? '').slice(0, 400)}`, costUsd: result.total_cost_usd ?? null });
-          finish({ ok: true, text: String(result.result ?? ''), costUsd: result.total_cost_usd ?? null });
+        launch(bin, args, { cwd }, {
+          onError: (e) => finish({ ok: false, error: e.message }),
+          onStart: (c) => {
+            child = c;
+            if (done) return terminate(c);
+            alive();
+            c.stdout.on('data', (d) => { alive(); buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { line(buf.slice(0, i)); buf = buf.slice(i + 1); } });
+            c.stderr.on('data', (d) => { stderr += d; });
+            c.on('close', (code) => {
+              if (buf.trim()) line(buf);
+              if (!result) return finish({ ok: false, error: `claude exited ${code}: ${stderr.slice(0, 400)}` });
+              const costUsd = result.total_cost_usd ?? estimateUsd(Date.now() - t0, limit);
+              if (result.is_error || result.subtype !== 'success') return finish({ ok: false, error: failureText(result.subtype, result.result, Math.min(budgetUsd, limit)), costUsd });
+              finish({ ok: true, text: String(result.result ?? ''), costUsd });
+            });
+          },
         });
       });
     },

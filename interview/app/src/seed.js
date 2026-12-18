@@ -1,0 +1,88 @@
+// Seed data for the demo. Every incident here is made up. "Reset demo data" restores exactly this.
+// INC-104 is resolved and Daniel still owns it. INC-105 is resolved and nobody owns it.
+//
+// Times are minutes before "now". spikes feed the error-rate timeline: [startMinAgo, durationMin, peakPercent].
+// Only status and owner matter to the attention rule (src/triage.js).
+
+export const WINDOW_MIN = 360; // the dashboard shows the last six hours
+
+export const SEED = Object.freeze([
+  {
+    id: 'INC-101',
+    title: 'Checkout requests failing with 502',
+    description: 'One in twenty checkout requests returns 502 from the gateway. Started right after the 14:10 deploy.',
+    service: 'checkout-api',
+    severity: 'sev1',
+    status: 'new',
+    owner: null,
+    startedMinAgo: 20,
+    updatedMinAgo: 18,
+    spikes: [[20, 20, 5.2]],
+    events: [{ minAgo: 20, text: 'Alert fired: 5xx rate above 2% on checkout-api' }, { minAgo: 18, text: 'Paged the on-call rota. No acknowledgement yet.' }],
+  },
+  {
+    id: 'INC-102',
+    title: 'Search p95 latency above 2 seconds',
+    description: 'Search answers slowly and some requests time out. The index rebuild job is still running.',
+    service: 'search',
+    severity: 'sev2',
+    status: 'new',
+    owner: null,
+    startedMinAgo: 45,
+    updatedMinAgo: 40,
+    spikes: [[45, 45, 1.4]],
+    events: [{ minAgo: 45, text: 'Alert fired: p95 latency above 2s on search' }, { minAgo: 40, text: 'Timeouts start to show up as errors' }],
+  },
+  {
+    id: 'INC-103',
+    title: 'Email queue backlog is growing',
+    description: 'Outgoing email is delayed by about ten minutes. Nothing is lost, the queue is draining slowly.',
+    service: 'notifications',
+    severity: 'sev3',
+    status: 'new',
+    owner: 'Maya',
+    startedMinAgo: 70,
+    updatedMinAgo: 55,
+    spikes: [[70, 70, 0.6]],
+    events: [{ minAgo: 70, text: 'Alert fired: queue depth above 10,000' }, { minAgo: 55, text: 'Maya acknowledged and is adding workers' }],
+  },
+  {
+    id: 'INC-104',
+    title: 'Card payments failing for EUR accounts',
+    description: 'Payments in EUR were declined by the processor. Daniel rolled back the currency change and marked it resolved.',
+    service: 'payments',
+    severity: 'sev1',
+    status: 'resolved',
+    owner: 'Daniel',
+    startedMinAgo: 200,
+    updatedMinAgo: 140,
+    spikes: [[200, 60, 6.5]],
+    events: [{ minAgo: 200, text: 'Alert fired: payment failures above 5%' }, { minAgo: 192, text: 'Daniel acknowledged' }, { minAgo: 140, text: 'Rolled back the currency change. Resolved.' }],
+  },
+  {
+    id: 'INC-105',
+    title: 'Single sign-on redirects in a loop',
+    description: 'Users of one identity provider could not sign in. It cleared when the provider fixed its certificate.',
+    service: 'auth',
+    severity: 'sev2',
+    status: 'resolved',
+    owner: null,
+    startedMinAgo: 290,
+    updatedMinAgo: 250,
+    spikes: [[290, 40, 2.6]],
+    events: [{ minAgo: 290, text: 'Alert fired: sign-in failures above 3%' }, { minAgo: 250, text: 'Recovered by itself. Resolved without an owner.' }],
+  },
+  {
+    id: 'INC-106',
+    title: 'Chart service returns stale data',
+    description: 'Dashboards showed numbers that were an hour old. Fixed once, then it came back after the cache was refilled.',
+    service: 'dashboards',
+    severity: 'sev2',
+    status: 'reopened',
+    owner: 'Priya',
+    startedMinAgo: 330,
+    updatedMinAgo: 100,
+    spikes: [[330, 35, 1.8], [100, 100, 1.2]],
+    events: [{ minAgo: 330, text: 'Alert fired: cache age above 30 minutes' }, { minAgo: 322, text: 'Priya acknowledged' }, { minAgo: 295, text: 'Cache flushed. Resolved.' }, { minAgo: 100, text: 'Reopened: stale data is back. Priya still owns it.' }],
+  },
+]);

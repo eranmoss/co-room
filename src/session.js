@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
-import { resolve, join as pathJoin } from 'node:path';
+import { resolve, join as pathJoin, basename } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { openDb } from './db.js';
 import { parseOverride } from './overrides.js';
@@ -27,7 +27,7 @@ export function createSession({ dbPath, goal = '', repo, policy = 'any', style =
     db.setMeta('style', style);
     // 3.1: exactly one facilitator, present from the start, structural kind = agent. It says nothing until step 2.
     db.insertParticipant({ id: 'facilitator', name: 'facilitator', kind: 'agent', role: 'facilitator' });
-    db.insertMessage({ participantId: 'facilitator', kind: 'agent', text: `Session opened on ${repoPath}. ${s.goal ? `Goal: ${s.goal}.` : 'No goal yet; the facilitator will ask.'} Policy: ${policy}.`, system: true });
+    db.insertMessage({ participantId: 'facilitator', kind: 'agent', text: `Session opened on ${basename(repoPath)}. ${s.goal ? `Goal: ${s.goal}.` : 'No goal yet; the facilitator will ask.'} Policy: ${policy}.`, system: true });
   });
   return { db, session: db.getSession() };
 }
@@ -249,7 +249,7 @@ export function inviteAgent(db, participant, { name, cwd, role, context = 'recen
     db.insertParticipant({ id, name: n, kind: 'agent', role: 'invited' });
     const prov = provider === 'codex' ? 'codex' : 'claude';
     db.insertAgent({ participantId: id, name: n, cwd: dir, role: r, context: context === 'full' ? 'full' : 'recent', invitedBy: participant.id, provider: prov });
-    db.insertMessage({ participantId: 'facilitator', kind: 'agent', text: `${participant.name} invited agent @${n} (${prov === 'codex' ? 'Codex' : 'Claude Code'} in ${dir}): ${r}`, system: true });
+    db.insertMessage({ participantId: 'facilitator', kind: 'agent', text: `${participant.name} invited agent @${n} (${prov === 'codex' ? 'Codex' : 'Claude Code'} in ${basename(dir)}): ${r}`, system: true });
   });
   return db.agent(id);
 }
@@ -268,7 +268,7 @@ export function ensureReviewer(db, by) {
   db.transaction(() => {
     db.insertParticipant({ id, name: REVIEWER_NAME, kind: 'agent', role: 'invited' });
     db.insertAgent({ participantId: id, name: REVIEWER_NAME, cwd: s.repo, role: REVIEWER_ROLE, context: 'recent', invitedBy: by?.id ?? null, provider: 'claude' });
-    db.insertMessage({ participantId: 'facilitator', kind: 'agent', text: `The room added its built-in reviewer, @${REVIEWER_NAME} (reads ${s.repo}, never edits).`, system: true });
+    db.insertMessage({ participantId: 'facilitator', kind: 'agent', text: `The room added its built-in reviewer, @${REVIEWER_NAME} (reads ${basename(s.repo)}, never edits).`, system: true });
   });
   return db.agent(id);
 }
@@ -395,7 +395,7 @@ export function closeSession(db, participant) {
 
 export function publicSession(s) {
   const { joinToken, hostToken, ...rest } = s;
-  return rest;
+  return { ...rest, repo: basename(s.repo) };   // the name; where it is on the host's machine is nobody else's business
 }
 
 export function publicParticipant(p) {

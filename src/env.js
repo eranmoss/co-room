@@ -29,7 +29,8 @@ export function agentEnv(extra = {}, source = process.env) {
     if (k === 'CLAUDECODE' || k === 'CLAUDE_CODE_ENTRYPOINT') continue;   // a nested agent must not think it is the outer one
     out[k] = v;
   }
-  return { ...out, ...extra };
+  // An agent that updates its own CLI mid-call takes the command away from the calls after it.
+  return { DISABLE_AUTOUPDATER: '1', ...out, ...extra };
 }
 
 // For repository code (setup, check, preview): nothing that looks like a credential.
@@ -37,6 +38,7 @@ export function appEnv(extra = {}, source = process.env) {
   const out = {};
   for (const [k, v] of Object.entries(source)) {
     if (v === undefined || roomKeys.has(k) || ROOM_ONLY.test(k) || CREDENTIAL.test(k)) continue;
+    if (k === 'NODE_TEST_CONTEXT') continue;   // with it, node --test runs nothing and still reports success
     out[k] = v;
   }
   return { ...out, ...extra };

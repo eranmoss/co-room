@@ -6,7 +6,7 @@ import { randomBytes, createHash } from 'node:crypto';
 import { createRoom } from './server.js';
 import { createSession, openSession, reopenSession, carryOver, links } from './session.js';
 import { homeHtml } from './home.js';
-import { verifiedTunnel } from './tunnel.js';
+import { GuestAccess } from './tunnel.js';
 import { buildAgentPackage, installScript } from './installer.js';
 import { Previews } from './preview.js';
 
@@ -21,9 +21,9 @@ export function startApp({ port = 4400, host = '127.0.0.1', roots = [], sessions
   let agentTgz = null;
   try { agentTgz = buildAgentPackage(join(sessionsDir, '..', 'dist')); } catch (e) { log(`guest agent package not built: ${e.message}`); }
   const rooms = new Map();          // id -> room
-  let tunnel = null;                // { url, stop }
+  const guests = new GuestAccess({ port, host, log });
   let idleSince = Date.now();
-  const publicUrl = () => (tunnel ? tunnel.url : null);
+  const publicUrl = () => guests.url;
 
   // ---------- sessions on disk ----------
   const listFiles = () => readdirSync(sessionsDir).filter((f) => f.endsWith('.db')).map((f) => ({ id: f.replace(/[.]db$/, ''), path: join(sessionsDir, f), mtime: statSync(join(sessionsDir, f)).mtimeMs })).sort((a, b) => b.mtime - a.mtime);
@@ -75,7 +75,7 @@ export function startApp({ port = 4400, host = '127.0.0.1', roots = [], sessions
     if (rooms.has(id)) return rooms.get(id);
     const f = listFiles().find((x) => x.id === id);
     if (!f) return null;
-    const r = createRoom({ dbPath: f.path, base: `/s/${id}`, driver, agentDriver, publicUrl, onClosed: () => { log(`session ${id} closed by its host`); maybeCloseTunnel(); } });
+    const r = createRoom({ dbPath: f.path, base: `/s/${id}`, driver, agentDriver, guests, onClosed: () => { log(`session ${id} closed by its host`); maybeCloseTunnel(); } });
     rooms.set(id, r);
     return r;
   };
@@ -103,19 +103,21 @@ export function startApp({ port = 4400, host = '127.0.0.1', roots = [], sessions
   // ---------- tunnel: one for the app, opened from the console, closed when idle or by hand ----------
   const anyoneOnline = () => [...rooms.values()].some((r) => r.onlineCount() > 0);
   async function openTunnel() {
-    if (tunnel) return tunnel.url;
-    const t = await verifiedTunnel({ port, host, onAttempt: (i, u, prov) => log(`tunnel attempt ${i}${prov ? ' via ' + prov : ''}: ${u}`), onExit: () => { tunnel = null; log('tunnel ended; the app is local only again'); } });
-    tunnel = t; idleSince = Date.now();
+    if (guests.status === 'open') return guests.url;
+    await guests.open();
+    idleSince = Date.now();
+    const t = guests.tunnel;
     log(`\n${'!'.repeat(72)}\n!!  REACHABLE FROM THE INTERNET (${t.provider || 'cloudflare'}): ${t.url}\n!!  The console is owner-only; guests enter rooms only when a host lets them in.\n${'!'.repeat(72)}\n`);
     return t.url;
   }
-  async function closeTunnel(why) { if (!tunnel) return; const t = tunnel; tunnel = null; await t.stop(); log(`tunnel closed: ${why}`); }
-  const maybeCloseTunnel = () => { if (tunnel && ![...rooms.values()].some((r) => !r.db.getSession().closedAt)) closeTunnel('no open session'); };
+  async function closeTunnel(why) { if (!guests.tunnel) return; await guests.close(); log(`tunnel closed: ${why}`); }
+  guests.onChange((s) => { if (s.status === 'down') log(`guest link is down: ${s.error}`); });
+  const maybeCloseTunnel = () => { if (guests.tunnel && ![...rooms.values()].some((r) => !r.db.getSession().closedAt)) closeTunnel('no open session'); };
   const ticker = setInterval(() => {
-    if (!tunnel) return;
+    if (!guests.tunnel) return;
     if (anyoneOnline()) idleSince = Date.now();
     const idle = (Date.now() - idleSince) / 60000;
-    log(`[${new Date().toLocaleTimeString()}] public via ${tunnel.url} · ${[...rooms.values()].reduce((n, r) => n + r.onlineCount(), 0)} connected · idle ${Math.round(idle)} min (limit ${tunnelIdleMin})`);
+    log(`[${new Date().toLocaleTimeString()}] public via ${guests.url} (${guests.status}) · ${[...rooms.values()].reduce((n, r) => n + r.onlineCount(), 0)} connected · idle ${Math.round(idle)} min (limit ${tunnelIdleMin})`);
     if (idle >= tunnelIdleMin) closeTunnel(`nobody connected for ${tunnelIdleMin} minutes`);
   }, 60000);
   ticker.unref();
@@ -127,11 +129,18 @@ export function startApp({ port = 4400, host = '127.0.0.1', roots = [], sessions
     const ra = req.socket.remoteAddress || '';
     const local = ra === '127.0.0.1' || ra === '::1' || ra === '::ffff:127.0.0.1';
     const viaTunnel = !!req.headers['cf-connecting-ip'] || !!req.headers['x-forwarded-for'];
-    return local && !viaTunnel;
+    if (!local || viaTunnel) return false;
+    // Any website open in the owner's browser can also send requests to this address. Those carry another origin, or
+    // another host name pointed at this machine.
+    const name = (h) => String(h || '').replace(/:[0-9]+$/, '');
+    if (!['127.0.0.1', 'localhost', '[::1]'].includes(name(req.headers.host))) return false;
+    const from = req.headers.origin;
+    return !from || from === `http://${req.headers.host}`;
   };
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host}`);
+    if (url.pathname === '/ping') return send(res, 200, 'co-room', 'text/plain');
     // Guest installer: public by design, it only contains the download of the agent command.
     if (req.method === 'GET' && url.pathname === '/install.sh') {
       const proto = req.headers['x-forwarded-proto'] || 'http';

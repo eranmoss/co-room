@@ -57,7 +57,7 @@ test('assignments: a guest assigns the built-in reviewer to one exact decision v
       assert.equal(done.verified, true); assert.equal(done.dropped, 0);
       const reply = db.message(done.resultSeq);
       assert.equal(reply.ref.assignment, a.id, 'the result in the conversation points back at the assignment');
-      assert.match(reply.text, /^Sound, with one gap\.\nMain finding: Important: reopened and unassigned.*\n1 finding and 1 test on the assignments panel\.$/, 'the conversation gets the short version');
+      assert.match(reply.text, /^Sound, with one gap\.\nMain finding: Important: reopened and unassigned.*\n1 finding and 1 test under Reviews\.$/, 'the conversation gets the short version');
       assert.match(asked[0].prompt, /Decision #1 v1 \[proposed\] BUILD: Reopened items return to triage/);
       assert.match(asked[0].prompt, /Done when:\n- FB-104 shows/);
       assert.match(asked[0].prompt, /Dana: "reopened items should come back to triage"/, 'the reviewer is given what was actually said');

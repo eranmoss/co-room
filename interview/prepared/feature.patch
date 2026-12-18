@@ -1,0 +1,176 @@
+diff --git a/README.md b/README.md
+index e87b097..483a230 100644
+--- a/README.md
++++ b/README.md
+@@ -4,7 +4,7 @@ A demo on-call dashboard over six made-up incidents.
+ 
+ - Top row: open incidents, incidents that need attention, affected services, and the error rate now.
+ - Timeline: the error rate over the last six hours, with one marker per incident. Click a marker to open its incident.
+-- Incident panel: the selected incident, its history, and a Resolve or Reopen button.
++- Incident panel: the selected incident, its history, and a Resolve or Reopen button. An open incident with no owner also has an Acknowledge button, which makes "On-call" the owner.
+ - Queue: all incidents, sortable by severity, incident, service, status, owner and last update. A second view shows only "Needs attention".
+ 
+ It has no npm dependencies. A fresh checkout or git worktree runs with no install step.
+@@ -73,7 +73,7 @@ The error-rate timeline is built from the seed (`src/timeline.js`), so it is the
+ - `src/triage.js`: the attention rule.
+ - `src/seed.js`: the six seed incidents.
+ - `src/timeline.js`: the error-rate series, built from the seed.
+-- `src/store.js`: in-memory store with resolve, reopen and reset.
++- `src/store.js`: in-memory store with resolve, reopen, acknowledge and reset.
+ - `src/app.js`: HTTP routes, the summary numbers and static files.
+ - `src/server.js`: entry point. Reads PORT, HOST and the git commit.
+ - `public/`: the page (HTML, CSS, JS).
+diff --git a/public/app.js b/public/app.js
+index 76ab92d..60e8dcf 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -120,6 +120,15 @@ function actionButton(incident, className) {
+   return button;
+ }
+ 
++function acknowledgeButton(incident, className) {
++  const button = el('button', className, 'Acknowledge');
++  button.type = 'button';
++  button.dataset.action = 'acknowledge';
++  button.dataset.id = incident.id;
++  button.setAttribute('aria-label', button.textContent + ' ' + incident.id + ': ' + incident.title);
++  return button;
++}
++
+ function statusBadge(incident) {
+   const badge = el('span', 'badge badge-' + incident.status, STATUS_LABEL[incident.status] ?? incident.status);
+   badge.dataset.role = 'status';
+@@ -153,6 +162,7 @@ function drawDetail() {
+   }
+ 
+   const foot = el('div', 'detail-foot');
++  if (incident.status !== 'resolved' && !incident.owner) foot.append(acknowledgeButton(incident, 'btn btn-main'));
+   foot.append(actionButton(incident, 'btn btn-main'));
+ 
+   node.replaceChildren(head, el('h3', 'detail-title', incident.title), el('p', 'detail-desc', incident.description), facts, events, foot);
+diff --git a/public/styles.css b/public/styles.css
+index 76e7c30..2f45e30 100644
+--- a/public/styles.css
++++ b/public/styles.css
+@@ -157,7 +157,7 @@ h1 { font-size: 16px; font-weight: 600; letter-spacing: 0.01em; white-space: now
+ .events { display: grid; gap: 6px; font-size: 12.5px; flex: 1; align-content: start; }
+ .events li { display: grid; grid-template-columns: 76px 1fr; gap: 8px; }
+ .event-time { color: var(--faint); font: 11.5px/1.6 var(--mono); }
+-.detail-foot { display: flex; justify-content: flex-end; }
++.detail-foot { display: flex; justify-content: flex-end; gap: 8px; }
+ .btn-main { padding: 6px 22px; }
+ 
+ /* ---------- the queue ---------- */
+diff --git a/src/app.js b/src/app.js
+index b13c8b8..0c8c0d6 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -63,7 +63,7 @@ export function createApp({ store = createStore(), meta = {}, rule = needsAttent
+       return sendJson(res, 200, state());
+     }
+ 
+-    const action = pathname.match(/^\/api\/incidents\/([^/]+)\/(resolve|reopen)$/);
++    const action = pathname.match(/^\/api\/incidents\/([^/]+)\/(resolve|reopen|acknowledge)$/);
+     if (req.method === 'POST' && action) {
+       const [, id, verb] = action;
+       const incident = store[verb](decodeURIComponent(id));
+diff --git a/src/store.js b/src/store.js
+index c58da55..5e7f6ae 100644
+--- a/src/store.js
++++ b/src/store.js
+@@ -40,6 +40,17 @@ export function createStore(seed = SEED) {
+       return copy(incident);
+     },
+ 
++    // open with no owner -> owned by "On-call". The status is kept. Resolved or owned incidents stay as they are.
++    acknowledge(id) {
++      const incident = find(id);
++      if (!incident) return null;
++      if (incident.status !== 'resolved' && !incident.owner) {
++        incident.owner = 'On-call';
++        touch(incident, 'Acknowledged from the dashboard. On-call is the owner.');
++      }
++      return copy(incident);
++    },
++
+     reset() {
+       incidents = copy(seed);
+       return copy(incidents);
+diff --git a/test/app.test.js b/test/app.test.js
+index 14c4c20..aaf20dd 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -72,6 +72,32 @@ test('api: resolve removes an incident from Needs attention, reset brings it bac
+   });
+ });
+ 
++test('api: acknowledge gives the incident to On-call and lowers the Needs attention count by one', async () => {
++  await withApp(async (base) => {
++    const before = await (await fetch(`${base}/api/state`)).json();
++    const res = await fetch(`${base}/api/incidents/INC-101/acknowledge`, { method: 'POST' });
++    assert.equal(res.status, 200);
++    const after = await res.json();
++    const incident = after.incidents.find((i) => i.id === 'INC-101');
++    assert.equal(incident.owner, 'On-call');
++    assert.equal(incident.events.length, before.incidents.find((i) => i.id === 'INC-101').events.length + 1);
++    assert.equal(after.summary.needsAttention, before.summary.needsAttention - 1);
++    assert.deepEqual(queueIds(after), ['INC-102']);
++    assert.equal(after.summary.open, before.summary.open, 'it is still open');
++  });
++});
++
++test('api: acknowledge changes nothing on an owned or resolved incident', async () => {
++  await withApp(async (base) => {
++    const before = await (await fetch(`${base}/api/state`)).json();
++    for (const id of ['INC-103', 'INC-104', 'INC-105', 'INC-106']) {
++      const res = await fetch(`${base}/api/incidents/${id}/acknowledge`, { method: 'POST' });
++      assert.equal(res.status, 200, id);
++      assert.deepEqual(await res.json(), before, id);
++    }
++  });
++});
++
+ test('api: the timeline covers six hours and shows a spike where each incident started', async () => {
+   await withApp(async (base) => {
+     const state = await (await fetch(`${base}/api/state`)).json();
+diff --git a/test/store.test.js b/test/store.test.js
+index bbdb344..e9b7f87 100644
+--- a/test/store.test.js
++++ b/test/store.test.js
+@@ -38,6 +38,36 @@ test('resolve and reopen return null for an unknown id', () => {
+   assert.equal(store.reopen('INC-999'), null);
+ });
+ 
++test('acknowledge makes On-call the owner of an open incident nobody owns, and records it', () => {
++  const store = createStore();
++  const before = get(store, 'INC-101');
++  store.acknowledge('INC-101');
++  const after = get(store, 'INC-101');
++  assert.equal(after.owner, 'On-call');
++  assert.equal(after.status, 'new');
++  assert.equal(after.updatedMinAgo, 0);
++  assert.equal(after.events.length, before.events.length + 1);
++  assert.match(after.events.at(-1).text, /Acknowledged/);
++});
++
++test('acknowledge works on a reopened incident nobody owns', () => {
++  const store = createStore();
++  store.reopen('INC-105');
++  store.acknowledge('INC-105');
++  assert.equal(get(store, 'INC-105').owner, 'On-call');
++  assert.equal(get(store, 'INC-105').status, 'reopened');
++});
++
++test('acknowledge leaves an owned or resolved incident unchanged', () => {
++  const store = createStore();
++  // new + owned, reopened + owned, resolved + owned, resolved + no owner
++  for (const id of ['INC-103', 'INC-106', 'INC-104', 'INC-105']) {
++    const before = get(store, id);
++    store.acknowledge(id);
++    assert.deepEqual(get(store, id), before, id);
++  }
++});
++
+ test('reset restores the seed after changes, and the seed itself is never changed', () => {
+   const store = createStore();
+   const before = structuredClone(SEED);

@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS messages (
   text TEXT NOT NULL, excluded INTEGER NOT NULL DEFAULT 0, system INTEGER NOT NULL DEFAULT 0,
   ref_json TEXT, created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS spend (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, usd REAL NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS agents (
   participant_id TEXT PRIMARY KEY, name TEXT NOT NULL, cwd TEXT NOT NULL, role TEXT NOT NULL, session_id TEXT,
@@ -66,6 +67,10 @@ CREATE TABLE IF NOT EXISTS reviews (
 CREATE TABLE IF NOT EXISTS work (
   id INTEGER PRIMARY KEY AUTOINCREMENT, decision_id INTEGER NOT NULL, version INTEGER NOT NULL, status TEXT NOT NULL,
   queued_by TEXT, queued_at TEXT NOT NULL, started_at TEXT, finished_at TEXT, summary TEXT, artifacts_json TEXT, progress_json TEXT NOT NULL DEFAULT '[]', cost_usd REAL
+);
+CREATE TABLE IF NOT EXISTS check_logs (
+  work_id INTEGER NOT NULL, run TEXT NOT NULL, title TEXT NOT NULL, command TEXT NOT NULL, ok INTEGER NOT NULL, output TEXT NOT NULL,
+  PRIMARY KEY (work_id, run)
 );
 CREATE TABLE IF NOT EXISTS assignments (
   id INTEGER PRIMARY KEY AUTOINCREMENT, task TEXT NOT NULL, assignee TEXT NOT NULL, status TEXT NOT NULL,
@@ -123,6 +128,8 @@ function wrap(db) {
     setAgentSession: db.prepare('UPDATE agents SET session_id = ? WHERE participant_id = ?'),
     dismissAgent: db.prepare('UPDATE agents SET dismissed_at = ? WHERE participant_id = ? AND dismissed_at IS NULL'),
     insAgentRun: db.prepare('INSERT INTO agent_runs (agent_id, seq, ok, cost_usd, duration_ms, error, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'),
+    insSpend: db.prepare('INSERT INTO spend (kind, usd, created_at) VALUES (?, ?, ?)'),
+    spent: db.prepare('SELECT COALESCE(SUM(usd), 0) AS usd FROM spend'),
     agentStats: db.prepare('SELECT agent_id, COUNT(*) AS n, COALESCE(SUM(cost_usd), 0) AS cost FROM agent_runs GROUP BY agent_id'),
     insFile: db.prepare('INSERT INTO files (id, name, size, mime, path, uploaded_by, seq, excluded, derived_from, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'),
     getFile: db.prepare('SELECT * FROM files WHERE id = ?'),
@@ -155,6 +162,8 @@ function wrap(db) {
     getWork: db.prepare('SELECT * FROM work WHERE id = ?'),
     startWork: db.prepare("UPDATE work SET status = 'running', started_at = ? WHERE id = ?"),
     finishWork: db.prepare('UPDATE work SET status = ?, finished_at = ?, summary = ?, artifacts_json = ?, cost_usd = ? WHERE id = ?'),
+    insCheckLog: db.prepare('INSERT OR REPLACE INTO check_logs (work_id, run, title, command, ok, output) VALUES (?, ?, ?, ?, ?, ?)'),
+    checkLogs: db.prepare("SELECT run, title, command, ok, output FROM check_logs WHERE work_id = ? ORDER BY CASE run WHEN 'after' THEN 0 WHEN 'old' THEN 1 ELSE 2 END"),
     setWorkArtifacts: db.prepare('UPDATE work SET artifacts_json = ? WHERE id = ?'),
     progressWork: db.prepare('UPDATE work SET progress_json = ? WHERE id = ?'),
     insAssignment: db.prepare('INSERT INTO assignments (task, assignee, status, source_seq, decision_id, decision_version, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'),
@@ -175,6 +184,18 @@ function wrap(db) {
   const parseAgent = (r) => r && ({ participantId: r.participant_id, name: r.name, cwd: r.cwd, role: r.role, sessionId: r.session_id, context: r.context || 'recent', invitedBy: r.invited_by, dismissedAt: r.dismissed_at, remote: !!r.remote, owner: r.owner, provider: r.provider || 'claude', createdAt: r.created_at });
   const parseMessage = (r) => r && ({ seq: r.seq, participantId: r.participant_id, kind: r.kind, text: r.text, excluded: !!r.excluded, system: !!r.system, ref: r.ref_json ? JSON.parse(r.ref_json) : null, createdAt: r.created_at });
   const parseWork = (r) => r && ({ id: r.id, decisionId: r.decision_id, version: r.version, status: r.status, queuedBy: r.queued_by, queuedAt: r.queued_at, startedAt: r.started_at, finishedAt: r.finished_at, summary: r.summary, artifacts: r.artifacts_json ? JSON.parse(r.artifacts_json) : {}, progress: JSON.parse(r.progress_json || '[]'), costUsd: r.cost_usd });
+  // Claude Code reports a resumed conversation's cost as a running total (2.1.277 and later), so what one
+  // call cost is the rise since the last call. A figure that did not rise is already the cost of one call.
+  const callCost = (sessionId, reported) => {
+    if (reported == null || !sessionId) return reported ?? null;
+    const key = `session_cost:${sessionId}`;
+    const row = q.getMeta.get(key);
+    const before = row ? JSON.parse(row.value) : 0;
+    q.setMeta.run(key, JSON.stringify(reported));
+    return reported > before ? reported - before : reported;
+  };
+  // The ledger behind the room's spend cap. A guest's own agent runs on the guest's account, so it is not in it.
+  const spend = (kind, usd) => { if (usd > 0) q.insSpend.run(kind, usd, now()); return usd; };
   const parseAssignment = (r) => r && ({ id: r.id, task: r.task, assignee: r.assignee, status: r.status, sourceSeq: r.source_seq, decisionId: r.decision_id, decisionVersion: r.decision_version, result: r.result, ...JSON.parse(r.findings_json || '{}'), resultSeq: r.result_seq, createdBy: r.created_by, createdAt: r.created_at, finishedAt: r.finished_at });
   const parseDecision = (r) => r && ({
     id: r.id, version: r.version, text: r.text, type: r.type, confidence: r.confidence, evidence: JSON.parse(r.evidence_json),
@@ -208,7 +229,9 @@ function wrap(db) {
     agent: (id) => parseAgent(q.getAgent.get(id)),
     setAgentSession: (id, sid) => q.setAgentSession.run(sid, id),
     dismissAgent: (id) => q.dismissAgent.run(now(), id).changes > 0,
-    recordAgentRun: (r) => q.insAgentRun.run(r.agentId, r.seq ?? null, r.ok ? 1 : 0, r.costUsd ?? null, r.durationMs ?? null, r.error ?? null, now()),
+    spent: () => q.spent.get().usd,
+    recordSpend: (kind, r) => spend(kind, callCost(r.sessionId, r.costUsd)),
+    recordAgentRun: (r) => q.insAgentRun.run(r.agentId, r.seq ?? null, r.ok ? 1 : 0, r.remote ? (r.costUsd ?? null) : spend('agent', callCost(r.sessionId, r.costUsd)), r.durationMs ?? null, r.error ?? null, now()),
     agentStats: () => Object.fromEntries(q.agentStats.all().map((r) => [r.agent_id, { runs: r.n, costUsd: Math.round(r.cost * 1000) / 1000 }])),
     insertFile: (f) => q.insFile.run(f.id, f.name, f.size, f.mime, f.path, f.uploadedBy, f.seq ?? null, f.excluded ? 1 : 0, f.derivedFrom ?? null, now()),
     file: (id) => q.getFile.get(id) ?? null,
@@ -239,8 +262,12 @@ function wrap(db) {
     insertWork: (w) => Number(q.insWork.run(w.decisionId, w.version, 'queued', w.by ?? null, now()).lastInsertRowid),
     listWork: () => q.listWork.all().map(parseWork),
     work: (id) => parseWork(q.getWork.get(id)),
+    saveCheckLogs: (id, logs) => { for (const l of logs || []) q.insCheckLog.run(id, l.run, l.title, l.command, l.ok ? 1 : 0, l.output); },
+    checkLogs: (id) => q.checkLogs.all(id).map((l) => ({ ...l, ok: !!l.ok })),
     startWork: (id) => q.startWork.run(now(), id),
-    finishWork: (id, r) => q.finishWork.run(r.status, now(), r.summary ?? null, JSON.stringify(r.artifacts ?? {}), r.costUsd ?? null, id),
+    finishWork: (id, r) => q.finishWork.run(r.status, now(), r.summary ?? null, JSON.stringify(r.artifacts ?? {}), spend('build', r.costUsd ?? null), id),
+    // A process that stopped leaves its calls open in the database; nothing is running them any more.
+    interruptPasses: () => db.prepare("UPDATE passes SET finished_at = ?, error = 'the room stopped during this call' WHERE finished_at IS NULL").run(now()).changes,
     setWorkArtifacts: (id, artifacts) => q.setWorkArtifacts.run(JSON.stringify(artifacts ?? {}), id),
     appendProgress: (id, text) => { const w = q.getWork.get(id); const p = w ? JSON.parse(w.progress_json || '[]') : []; p.push({ t: now(), text: String(text).slice(0, 400) }); q.progressWork.run(JSON.stringify(p.slice(-200)), id); },
     insertAssignment: (a) => Number(q.insAssignment.run(a.task, a.assignee, 'queued', a.sourceSeq ?? null, a.decisionId ?? null, a.decisionVersion ?? null, a.createdBy ?? null, now()).lastInsertRowid),
@@ -249,7 +276,7 @@ function wrap(db) {
     setAssignmentStatus: (id, status) => q.setAssignmentStatus.run(status, id),
     finishAssignment: (id, r) => q.finishAssignment.run(r.status, r.result ?? null, JSON.stringify({ findings: r.findings ?? [], tests: r.tests ?? [], dropped: r.dropped ?? 0, verified: !!r.verified }), r.resultSeq ?? null, now(), id),
     startPass: (p) => Number(q.insPass.run(now(), p.fromSeq, p.toSeq, JSON.stringify(p.versions), p.trigger).lastInsertRowid),
-    finishPass: (id, r) => q.finishPass.run(now(), r.costUsd ?? null, r.durationMs ?? null, r.agentSessionId ?? null, r.candidates ?? 0, r.applied ?? 0, r.error ?? null, id),
+    finishPass: (id, r) => q.finishPass.run(now(), spend('facilitator', callCost(r.agentSessionId, r.costUsd)), r.durationMs ?? null, r.agentSessionId ?? null, r.candidates ?? 0, r.applied ?? 0, r.error ?? null, id),
     lastPass: () => q.lastPass.get(),
     passStats: () => q.passStats.get(),
     close: () => db.close(),

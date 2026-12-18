@@ -1,6 +1,8 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pushBranch } from './executor.js';
+import { preparedFor } from './decisions.js';
+import { verdictLine } from './verify.js';
 
 // The work queue (section 6). Authorized BUILD decisions enter it; items run one at a time; before
 // each run the item is re-checked against current state in three parts: a catch-up facilitator pass,
@@ -8,8 +10,8 @@ import { pushBranch } from './executor.js';
 // (did anything decided since contradict it). Stop halts the running item and freezes the queue.
 
 export class WorkQueue {
-  constructor({ db, executor, facilitator = null, semanticCheck = null, previews = null, post, emit, session }) {
-    this.previews = previews;
+  constructor({ db, executor, facilitator = null, semanticCheck = null, previews = null, budget = null, post, emit, session }) {
+    this.previews = previews; this.budget = budget;
     this.db = db; this.executor = executor; this.facilitator = facilitator; this.semanticCheck = semanticCheck;
     this.post = post; this.emit = emit; this.session = session;
     this.running = null;         // { item, controller }
@@ -21,13 +23,15 @@ export class WorkQueue {
     return { items: this.db.listWork().map((w) => ({ ...w, progress: (w.progress || []).slice(-40), preview: this.previews ? this.previews.get(w.id) : null })), frozen: this.frozen, running: this.running ? this.running.item.id : null, executor: this.executor.kind, base: this.previews ? this.previews.get('base') : null };
   }
 
-  enqueue(decisionId, by) {
+  enqueue(decisionId, by, { prepared = false } = {}) {
     const d = this.db.decision(decisionId);
     if (!d) throw new Error('unknown decision');
     if (d.status !== 'authorized') throw new Error(`#${d.id} is ${d.status}; only authorized work is queued`);
     if (this.db.listWork().some((w) => w.decisionId === d.id && w.version === d.version && ['queued', 'running'].includes(w.status))) throw new Error(`#${d.id} v${d.version} is already queued`);
+    if (prepared && !preparedFor(this.db, d)) throw new Error(`#${d.id} v${d.version} has no prepared result`);
     const id = this.db.insertWork({ decisionId: d.id, version: d.version, by });
-    this.post(`#${d.id} v${d.version} queued for implementation${this.frozen ? ' (the queue is stopped; resume to run it)' : ''}.`, { work: id });
+    if (prepared) this.db.setWorkArtifacts(id, { prepared: true });
+    this.post(`#${d.id} v${d.version} ${prepared ? 'will show the result prepared in advance, not a live build' : 'queued for implementation'}${this.frozen ? ' (the queue is stopped; resume to run it)' : ''}.`, { work: id });
     this.emit({ type: 'work', ...this.state() });
     this.drain();
     return id;
@@ -40,15 +44,33 @@ export class WorkQueue {
       for (;;) {
         const next = this.db.listWork().find((w) => w.status === 'queued');
         if (!next || this.frozen) break;
-        await this.runItem(next);
+        // Whatever goes wrong in here ends as a failed item with its reason, never as one that stays queued or running.
+        try { await this.runItem(next); } catch (e) { this.running = null; this.giveUp(next, e.message); }
       }
     } finally { this.draining = false; }
+  }
+
+  giveUp(item, reason) {
+    try {
+      this.db.finishWork(item.id, { status: 'failed', summary: reason });
+      this.post(`#${item.decisionId} v${item.version} failed: ${reason}`, { work: item.id, decision: item.decisionId });
+      this.emit({ type: 'work', ...this.state() });
+    } catch { /* the room closed while this was running */ }
+  }
+
+  // After a restart: nothing from the last process is still running. What was building is marked failed so it
+  // can be retried, and what was waiting stays stopped until a person resumes it, because builds cost money.
+  recover() {
+    const items = this.db.listWork();
+    for (const w of items.filter((x) => x.status === 'running')) this.giveUp(w, 'the room stopped while this was building. Retry builds it again.');
+    if (items.some((x) => x.status === 'queued')) this.frozen = true;
   }
 
   async runItem(item) {
     const say = (text) => { this.db.appendProgress(item.id, text); this.emit({ type: 'work', ...this.state() }); };
     // 6.2 part one: catch up so a late objection is never missed because detection was pending.
-    if (this.facilitator) { try { await this.facilitator.runPass('pre-execution'); } catch { /* a failed pass is skipped; the checks below still run */ } }
+    const live = !(item.artifacts || {}).prepared;
+    if (live && this.facilitator) { say('checking the conversation for late objections'); try { await this.facilitator.runPass('pre-execution'); } catch { /* a failed pass is skipped; the checks below still run */ } }
     // part two: deterministic
     // The deterministic check runs twice: here, and again after the semantic check, which is a model call
     // that takes seconds. Nothing asynchronous happens between the second check and the start of the run.
@@ -61,12 +83,13 @@ export class WorkQueue {
     let { d, reason } = stale();
     if (reason) return refuse(reason);
     // part three: semantic, against decisions confirmed or reopened after the authorization
-    if (this.semanticCheck) {
+    if (live && this.semanticCheck) {
       const authorizedAt = this.db.events(d.id).filter((e) => e.event === 'authorized').pop()?.created_at || d.updatedAt;
       const later = this.db.listDecisions().filter((x) => x.id !== d.id && ['confirmed', 'authorized', 'reopened', 'implemented'].includes(x.status) && x.updatedAt > authorizedAt);
       if (later.length) {
         let verdict;
         try { verdict = await this.semanticCheck({ decision: d, later }); } catch (e) { verdict = { ok: true, note: `semantic check skipped: ${e.message}` }; }
+        if (verdict && verdict.note) say(`could not compare with later decisions (${verdict.note}); going on without it`);
         if (verdict && verdict.ok === false) {
           this.db.finishWork(item.id, { status: 'cancelled', summary: `conflict: ${verdict.reason}` });
           this.db.updateDecision({ ...d, status: 'confirmed' }); this.db.addEvent({ decisionId: d.id, version: d.version, event: 'de-authorized', from: 'authorized', to: 'confirmed', who: 'room', note: `conflict before execution: ${verdict.reason}` });
@@ -79,6 +102,9 @@ export class WorkQueue {
     // An objection, a new version or a reopen that landed while the semantic check was in flight.
     ({ d, reason } = stale());
     if (reason) return refuse(reason);
+    const prepared = live ? null : preparedFor(this.db, d);
+    let hold = null;
+    if (live && this.budget) { try { hold = this.budget.build(); } catch (e) { return this.giveUp(item, e.message); } }
     // run
     const controller = new AbortController();
     this.running = { item, controller };
@@ -87,9 +113,12 @@ export class WorkQueue {
     this.emit({ type: 'work', ...this.state() });
     let r;
     try {
-      r = await this.executor.execute(d, { signal: controller.signal, goal: this.session().goal, decisions: this.db.listDecisions(), brief: this.brief(), onProgress: say });
+      r = await this.executor.execute(d, { signal: controller.signal, goal: this.session().goal, decisions: this.db.listDecisions(), brief: this.brief(), onProgress: say, prepared, ...(hold ? { budgetUsd: hold.usd } : {}) });
     } catch (e) { r = { status: 'failed', summary: e.message, artifacts: {} }; }
+    finally { if (hold) hold.release(); }
     this.running = null;
+    // The test output can be long: it is stored beside the result and fetched when someone opens it.
+    if (r.artifacts && 'logs' in r.artifacts) { const { logs, ...rest } = r.artifacts; r.artifacts = rest; this.db.saveCheckLogs(item.id, logs); }
     this.db.finishWork(item.id, { status: r.status, summary: r.summary, artifacts: r.artifacts, costUsd: r.artifacts?.costUsd ?? null });
     const dd = this.db.decision(d.id);
     const outcome = r.artifacts?.outcome || null;
@@ -104,7 +133,7 @@ export class WorkQueue {
     if (!held && r.status === 'simulated' && dd.status === 'authorized') { this.db.updateDecision({ ...dd, status: 'simulated' }); this.db.addEvent({ decisionId: d.id, version: d.version, event: 'simulated', from: 'authorized', to: 'simulated', who: 'room' }); }
     if (r.status === 'cancelled' && dd.status === 'authorized') { this.db.updateDecision({ ...dd, status: 'confirmed' }); this.db.addEvent({ decisionId: d.id, version: d.version, event: 'de-authorized', from: 'authorized', to: 'confirmed', who: 'room', note: 'stopped; authorize again to resume' }); }
     const a = r.artifacts || {};
-    const links = [a.branch ? `branch ${a.branch}` : null, a.compareUrl ? `open a pull request: ${a.compareUrl}` : (a.pushed ? 'pushed' : (a.branch ? (a.hasRemote ? 'not pushed: the host can push it from the work card' : 'local branch, no remote') : null)), a.worktree ? `worktree kept at ${a.worktree}` : null].filter(Boolean).join(' · ');
+    const links = [a.branch ? `branch ${a.branch}` : null, a.compareUrl ? `open a pull request: ${a.compareUrl}` : (a.pushed ? 'pushed' : (a.branch ? (a.hasRemote ? 'not pushed: the host can push it from the work card' : 'local branch, no remote') : null))].filter(Boolean).join(' · ');
     // The chat gets a few lines; the executor's full report stays on the work card.
     const firstLine = r.status === 'completed' ? String(r.summary || '').split('\n').map((l) => l.replace(/[*`#]/g, '').trim()).find(Boolean) || '' : '';
     const gist = firstLine.length > 220 ? `${firstLine.slice(0, 217)}...` : firstLine;
@@ -114,18 +143,29 @@ export class WorkQueue {
     const head = held ? `#${d.id} v${d.version} is built, but ${objector} objected while it was building. It is held, not marked implemented: withdraw the objection to accept it, or reopen the decision.`
       : r.status === 'completed' && outcome === 'empty' ? `#${d.id} v${d.version} ran and changed nothing. It is back to confirmed; the report on the work card says why.`
       : done && !['implemented', 'simulated'].includes(now) ? `#${d.id} v${d.version} is built, but the decision is now ${now}, so it is not marked implemented.`
-      : r.status === 'completed' ? `#${d.id} v${d.version} implemented.` : r.status === 'simulated' ? `#${d.id} v${d.version} simulated (stub executor).` : r.status === 'cancelled' ? `#${d.id} v${d.version} stopped; work in progress is on the branch.` : `#${d.id} v${d.version} failed: ${r.summary}`;
-    this.post(`${head}${links ? `\n${links}` : ''}${gist ? `\n${gist}` : ''}${changed ? `\n${changed}` : ''}${r.status === 'completed' && r.summary ? '\nThe full report is on the work card.' : ''}`, { work: item.id, decision: d.id, result: r.status, artifacts: a });
+      : r.status === 'completed' ? `#${d.id} v${d.version} ${prepared ? 'shown from the result prepared in advance (not built live just now).' : 'implemented.'}` : r.status === 'simulated' ? `#${d.id} v${d.version} simulated (stub executor).` : r.status === 'cancelled' ? `#${d.id} v${d.version} stopped; work in progress is on the branch.` : `#${d.id} v${d.version} failed: ${String(r.summary).split('\n')[0]}. The output is on the work card; the host can try again.`;
+    const proof = a.check && ['completed', 'failed'].includes(r.status) ? verdictLine(a.check) : '';
+    this.post(`${head}${proof ? `\n${proof}` : ''}${links ? `\n${links}` : ''}${gist ? `\n${gist}` : ''}${changed ? `\n${changed}` : ''}${r.status === 'completed' && r.summary ? '\nThe full report is on the work card.' : ''}`, { work: item.id, decision: d.id, result: r.status, artifacts: a });
     this.emit({ type: 'work', ...this.state() }); this.emit({ type: 'decisions_changed' });
     // AV-7: a built, checked change is started as a preview from its worktree. Not awaited: the queue moves on.
-    if (this.previews && this.previews.enabled && r.status === 'completed' && outcome === 'built' && a.worktree) {
-      say('starting preview');
-      this.previews.start({ key: item.id, dir: a.worktree, sha: a.sha || null }).then((p) => {
-        if (!p) return;
-        say(p.status === 'ready' ? `preview ready at ${p.url}` : `preview not available: ${p.reason}`);
-        if (p.status === 'ready') this.post(`#${d.id} v${d.version}: the updated app is running${a.sha ? ` (commit ${a.sha})` : ''}. Use "Try updated app" on the card; the original app stays open beside it.`, { work: item.id, decision: d.id, preview: p.url });
-      }).catch((e) => say(`preview not available: ${e.message}`));
-    }
+    if (r.status === 'completed' && outcome === 'built') this.preview(item.id);
+  }
+
+  // Start the updated app of a finished item, or start it again after it stopped or the room restarted.
+  preview(workId) {
+    const item = this.db.listWork().find((w) => w.id === workId);
+    const a = item?.artifacts || {};
+    const d = item && this.db.decision(item.decisionId);
+    if (!this.previews || !this.previews.enabled || !item || !a.worktree) return false;
+    const say = (text) => { this.db.appendProgress(item.id, text); this.emit({ type: 'work', ...this.state() }); };
+    if (!existsSync(a.worktree)) { say('preview not available: its folder is gone'); return false; }
+    say('starting preview');
+    this.previews.start({ key: item.id, dir: a.worktree, sha: a.sha || null }).then((p) => {
+      if (!p) return;
+      say(p.status === 'ready' ? `preview ready at ${p.url}` : `preview not available: ${p.reason}`);
+      if (p.status === 'ready') this.post(`#${d.id} v${d.version}: the updated app is running${a.sha ? ` (commit ${a.sha})` : ''}. Use "Try updated app" on the card; the original app stays open beside it.`, { work: item.id, decision: d.id, preview: p.url });
+    }).catch((e) => { try { say(`preview not available: ${e.message}`); } catch { /* the room closed */ } });
+    return true;
   }
 
   // An objection recorded while its decision is building (the rule: the build goes on, the result is held).

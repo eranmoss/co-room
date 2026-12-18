@@ -158,6 +158,9 @@ export function discussionPhase(db) {
   return phase;
 }
 
+// A finished result kept from an earlier build of exactly this version, to show if a live build fails.
+export function preparedFor(db, d) { const p = (db.getMeta('prepared') || {})[d.id]; return p && p.version === d.version ? p : null; }
+
 export function publicDecision(db, d) {
   const name = (pid) => db.participant(pid)?.name ?? pid;
   return {
@@ -166,6 +169,7 @@ export function publicDecision(db, d) {
     proposerName: d.proposerId ? name(d.proposerId) : null,
     supporters: (d.evidence.supporters ?? []).map((s) => ({ ...s, name: name(s.participantId) })),
     objectionByName: d.objectionBy ? name(d.objectionBy) : null,
+    prepared: !!preparedFor(db, d),
     // What people actually said: the proposal and each agreement, clipped, with the message to jump to.
     quotes: [d.evidence.proposerSeq ? { seq: d.evidence.proposerSeq } : null, ...(d.evidence.supporters ?? [])].filter((x) => x && x.seq).slice(0, 4).map((x) => { const m = db.message(x.seq); return m ? { seq: m.seq, name: name(m.participantId), text: m.text.length > 160 ? `${m.text.slice(0, 157)}...` : m.text } : null; }).filter(Boolean),
   };

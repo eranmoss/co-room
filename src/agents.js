@@ -171,7 +171,7 @@ export class AgentRouter {
       let r;
       try { r = await withTimeout(this.ask(a.participantId, { prompt, appendSystem, schema: REPLY_SCHEMA, question: m.text, by: participants.get(m.participantId)?.name ?? m.participantId }), this.askTimeoutMs); }
       catch (e) { r = { error: e.message }; }
-      this.db.recordAgentRun({ agentId: a.participantId, seq: m.seq, ok: !r.error, costUsd: r.costUsd ?? null, durationMs: Date.now() - t0, error: r.error ?? null });
+      this.db.recordAgentRun({ agentId: a.participantId, seq: m.seq, ok: !r.error, costUsd: r.costUsd ?? null, remote: true, durationMs: Date.now() - t0, error: r.error ?? null });
       if (r.error) { this.post(a.participantId, `(${a.name} could not answer: ${r.error})`, { agentError: true, answerTo: m.seq }); return null; }
       const text = String(r.text ?? '').trim();
       if (!text) return null;
@@ -187,7 +187,7 @@ export class AgentRouter {
       appendSystem: agentSystemPrompt({ name: a.name, role: a.role, cwd: a.cwd, goal: session.goal, decisions: this.db.listDecisions().filter((d) => !['rejected', 'parked'].includes(d.status)), now, memoryFile: memFile && existsSync(memFile) ? memFile : null }),
       extraArgs: this.filesDir ? ['--add-dir', this.filesDir] : [],
     });
-    this.db.recordAgentRun({ agentId: a.participantId, seq: m.seq, ok: r.ok, costUsd: r.costUsd ?? null, durationMs: r.durationMs ?? (Date.now() - t0), error: r.ok ? null : r.error });
+    this.db.recordAgentRun({ agentId: a.participantId, seq: m.seq, ok: r.ok, costUsd: r.costUsd ?? null, sessionId: r.sessionId, durationMs: r.durationMs ?? (Date.now() - t0), error: r.ok ? null : r.error });
     if (!r.ok) { this.post(a.participantId, `(${a.name} could not answer: ${r.error})`, { agentError: true, answerTo: m.seq }); return null; }
     if (r.sessionId) this.db.setAgentSession(a.participantId, r.sessionId);
     const text = (r.output && r.output.text) ? String(r.output.text).trim() : '';
@@ -215,13 +215,13 @@ export class AgentRouter {
         let r;
         try { r = await withTimeout(this.ask(a.participantId, { prompt, appendSystem: agentSystemPrompt({ name: a.name, role: a.role, cwd: `a remote machine (${a.cwd.replace(/^remote:/, '')})`, goal: session.goal, decisions, now, memoryFile: null }), schema: REPLY_SCHEMA, question: task, by }), this.askTimeoutMs); }
         catch (e) { r = { error: e.message }; }
-        this.db.recordAgentRun({ agentId: a.participantId, seq: null, ok: !r.error, costUsd: r.costUsd ?? null, durationMs: Date.now() - t0, error: r.error ?? null });
+        this.db.recordAgentRun({ agentId: a.participantId, seq: null, ok: !r.error, costUsd: r.costUsd ?? null, remote: true, durationMs: Date.now() - t0, error: r.error ?? null });
         if (r.error) return { ok: false, error: r.error };
         out = { text: String(r.text ?? '').trim(), findings: [], tests: [] };
       } else {
         const memFile = this.filesDir ? memoryPath(this.filesDir, a.name) : null;
         const r = await this.makeDriver(a).run({ prompt, schema: REVIEW_SCHEMA, resume: a.sessionId, appendSystem: agentSystemPrompt({ name: a.name, role: a.role, cwd: a.cwd, goal: session.goal, decisions, now, memoryFile: memFile && existsSync(memFile) ? memFile : null }), extraArgs: this.filesDir ? ['--add-dir', this.filesDir] : [] });
-        this.db.recordAgentRun({ agentId: a.participantId, seq: null, ok: r.ok, costUsd: r.costUsd ?? null, durationMs: r.durationMs ?? (Date.now() - t0), error: r.ok ? null : r.error });
+        this.db.recordAgentRun({ agentId: a.participantId, seq: null, ok: r.ok, costUsd: r.costUsd ?? null, sessionId: r.sessionId, durationMs: r.durationMs ?? (Date.now() - t0), error: r.ok ? null : r.error });
         if (!r.ok) return { ok: false, error: r.error };
         if (r.sessionId) this.db.setAgentSession(a.participantId, r.sessionId);
         const o = r.output || {};
@@ -230,16 +230,16 @@ export class AgentRouter {
         if (out.findings.length) {
           let v = null;
           try { v = await this.makeDriver(a).run({ prompt: verifyPrompt({ findings: out.findings }), schema: VERIFY_SCHEMA, resume: r.sessionId || a.sessionId, appendSystem: null, extraArgs: this.filesDir ? ['--add-dir', this.filesDir] : [] }); } catch { v = null; }
-          if (v) this.db.recordAgentRun({ agentId: a.participantId, seq: null, ok: v.ok, costUsd: v.costUsd ?? null, durationMs: v.durationMs ?? null, error: v.ok ? null : v.error });
+          if (v) this.db.recordAgentRun({ agentId: a.participantId, seq: null, ok: v.ok, costUsd: v.costUsd ?? null, sessionId: v.sessionId, durationMs: v.durationMs ?? null, error: v.ok ? null : v.error });
           Object.assign(out, applyVerdicts(out.findings, v && v.ok && v.output ? v.output.verdicts : null));
         }
         if (memFile && out.text) this.remember(a, memFile, { asker: by, question: task, answer: out.text, note: o.remember ? String(o.remember).trim() : '' });
       }
       if (!out.text && !out.findings.length && !out.dropped) return { ok: false, error: 'the agent returned nothing' };
-      // The conversation gets the verdict and the first finding; the rest is on the assignments panel.
+      // The conversation gets the verdict and the first finding; the rest is under Reviews.
       const n = (k, word) => (k ? `${k} ${word}${k === 1 ? '' : 's'}` : '');
       const more = [n(out.findings.length, 'finding'), n(out.tests.length, 'test')].filter(Boolean).join(' and ');
-      const body = [out.text, out.findings.length ? `Main finding: ${out.findings[0]}` : '', more ? `${more} on the assignments panel.` : '', out.dropped ? `${out.dropped} finding${out.dropped === 1 ? '' : 's'} dropped: not confirmed on a second read.` : ''].filter(Boolean).join('\n');
+      const body = [out.text, out.findings.length ? `Main finding: ${out.findings[0]}` : '', more ? `${more} under Reviews.` : '', out.dropped ? `${out.dropped} finding${out.dropped === 1 ? '' : 's'} dropped: not confirmed on a second read.` : ''].filter(Boolean).join('\n');
       const seq = this.post(a.participantId, body, { assignment: id, agent: a.name });
       return { ok: true, ...out, seq };
     } catch (e) {

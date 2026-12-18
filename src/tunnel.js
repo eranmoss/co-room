@@ -21,6 +21,53 @@ export function providers(env = process.env) {
   return list;
 }
 
+// Does this address reach this room? The answer is checked, not only the status: a tunnel provider's own
+// error page also answers.
+export async function reaches(url, timeoutMs = 8000) {
+  try {
+    const r = await fetch(`${url}/ping`, { signal: AbortSignal.timeout(timeoutMs), redirect: 'manual', headers: { 'ngrok-skip-browser-warning': '1' } });
+    return r.ok && (await r.text()) === 'co-room';
+  } catch { return false; }
+}
+
+// The room's public address, watched for as long as it is open. state: closed, opening, open or down.
+// When it stops answering the room says so and the host asks for a new one; it is not replaced by
+// itself, because a new address makes every link already sent useless.
+export class GuestAccess {
+  constructor({ port, host = '127.0.0.1', open = verifiedTunnel, check = reaches, everyMs = 15000, log = () => {} }) {
+    Object.assign(this, { port, host, opener: open, check, everyMs, log });
+    this.status = 'closed'; this.tunnel = null; this.error = null; this.listeners = new Set(); this.timer = null;
+  }
+  get url() { return this.tunnel ? this.tunnel.url : null; }
+  state() { return { status: this.status, url: this.url, error: this.error }; }
+  onChange(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
+  set(status, error = null) { if (this.status === status && this.error === error) return; this.status = status; this.error = error; for (const fn of this.listeners) fn(this.state()); }
+
+  async open() {
+    if (this.status === 'open' || this.status === 'opening') return this.url;
+    await this.drop();
+    this.set('opening');
+    try {
+      const t = await this.opener({ port: this.port, host: this.host, onAttempt: (i, u, prov) => this.log(`tunnel attempt ${i}${prov ? ` via ${prov}` : ''}: ${u}`), onExit: () => { if (this.tunnel === t) this.set('down', 'the tunnel program stopped'); } });
+      this.tunnel = t;
+    } catch (e) { this.set('closed', e.message); throw e; }
+    this.set('open');
+    let misses = 0;
+    this.timer = setInterval(async () => {
+      const t = this.tunnel;
+      const ok = await this.check(t.url);
+      if (this.tunnel !== t) return;
+      misses = ok ? 0 : misses + 1;
+      if (ok && this.status === 'down') this.set('open');
+      else if (misses === 2) this.set('down', 'the public address stopped answering');
+    }, this.everyMs);
+    this.timer.unref();
+    return this.url;
+  }
+  async drop() { clearInterval(this.timer); const t = this.tunnel; this.tunnel = null; if (t) await t.stop(); }
+  async close() { await this.drop(); this.set('closed'); }
+}
+
 export async function verifiedTunnel({ attempts = 2, verifyMs = 180000, verify = defaultVerify, onAttempt = () => {}, provider = null, env = process.env, ...opts }) {
   let last = null;
   const order = provider ? [provider] : providers(env);
@@ -42,10 +89,7 @@ export async function verifiedTunnel({ attempts = 2, verifyMs = 180000, verify =
 async function defaultVerify(url, verifyMs) {
   const t0 = Date.now();
   while (Date.now() - t0 < verifyMs) {
-    try {
-      const r = await fetch(`${url}/`, { method: 'GET', signal: AbortSignal.timeout(8000), redirect: 'manual', headers: { 'ngrok-skip-browser-warning': '1' } });
-      if (r.status > 0 && r.status < 500) return true;
-    } catch { /* not yet */ }
+    if (await reaches(url)) return true;
     await new Promise((r) => setTimeout(r, 4000));
   }
   return false;

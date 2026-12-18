@@ -1,0 +1,14 @@
+{
+  "name": "on-call-triage",
+  "version": "1.0.0",
+  "private": true,
+  "description": "On-Call Triage: a demo on-call dashboard with one attention rule.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -10,7 +10,10 @@
   "scripts": {
     "test": "node --test",
     "start": "node bin/coroom.js",
-    "harness": "node bin/coroom-harness.js"
+    "harness": "node bin/coroom-harness.js",
+    "interview": "node interview/with-node.js start.js",
+    "interview:rehearse": "node interview/with-node.js rehearse.js",
+    "interview:wipe": "node interview/with-node.js wipe.js"
   },
   "engines": {
     "node": ">=18"

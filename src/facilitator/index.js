@@ -15,7 +15,7 @@ export class Facilitator {
     this.driver = driver;
     this.post = post;     // (text, ref) -> posts an agent message to the room
     this.emit = emit;     // (event) -> broadcast to clients (decisions, facilitator stats)
-    this.o = { silenceMs: 8000, everyN: 6, pauseMs: 20000, sessionId: null, ...options };
+    this.o = { silenceMs: 8000, everyN: 6, pauseMs: 20000, retryMs: 4000, sessionId: null, ...options };
     // The clock is injectable so the detection harness (section 8) can replay a transcript on a virtual one.
     this.clock = options.timers ?? { setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (h) => clearTimeout(h) };
     this.running = false;
@@ -24,6 +24,7 @@ export class Facilitator {
     this.askTimer = null;
     this.unseenHuman = 0;
     this.addressedSeqs = [];
+    this.problem = null;        // the last call failed and nothing has succeeded since: { error, at, trigger, extra }
     this.lastSeenSeq = db.getMeta('facilitator_last_seq') ?? 0;
   }
 
@@ -31,7 +32,7 @@ export class Facilitator {
 
   stats() {
     const s = this.db.passStats();
-    return { passes: s.n, costUsd: Math.round((s.cost ?? 0) * 1000) / 1000, last: s.last, running: this.running, driver: this.driver.kind, style: this.style() };
+    return { passes: s.n, costUsd: Math.round((s.cost ?? 0) * 1000) / 1000, last: s.last, running: this.running, driver: this.driver.kind, style: this.style(), problem: this.problem ? { error: this.problem.error, at: this.problem.at, retrying: this.problem.retrying } : null };
   }
 
   // Called for every human message. Immediate when addressed; otherwise debounced (3.4).
@@ -58,8 +59,22 @@ export class Facilitator {
     if (this.timer.unref) this.timer.unref();
   }
 
+  // A failed call is tried again once by itself; after that the room shows it, with a button that comes here.
+  retry() {
+    const p = this.problem;
+    if (p) this.schedule('retry', 0, { ...p.extra, allowEmpty: true });
+    else this.schedule('manual', 0);
+  }
+
+  failed({ error, capped = false }, trigger, extra) {
+    const again = !capped && this.o.retryMs != null && trigger !== 'retry' && trigger !== 'pre-execution';
+    this.problem = { error, at: new Date(this.clock.now ? this.clock.now() : Date.now()).toISOString(), extra, retrying: again };
+    if (again) this.schedule('retry', this.o.retryMs, { ...extra, allowEmpty: true });
+  }
+
   async runPass(trigger = 'manual', { note = '', allowEmpty = false } = {}) {
     if (this.running) { this.pending = { trigger, extra: { note, allowEmpty } }; return null; }
+    const extra = { note, allowEmpty };
     const addressed = this.addressedSeqs.splice(0);
     if (addressed.length) note = `${note ? note + '\n' : ''}ADDRESSED: message${addressed.length > 1 ? 's' : ''} [${addressed.join('], [')}] ${addressed.length > 1 ? 'are' : 'is'} addressed to you. You MUST reply to each in answers (to_seq = that seq). If it asks what you think, which approach, or for a recommendation, GIVE ONE: name the option you would take, why, and the main trade-off, grounded in this repository. Deferring ("that is the room's call", "I can't recommend") is not an answer and is not allowed; the room enforces that your view is not a vote, so you are free to have one.`;
     const toSeq = this.db.maxSeq();
@@ -94,8 +109,10 @@ export class Facilitator {
       if (!r.ok) {
         this.db.finishPass(passId, { error: r.error, costUsd: r.costUsd, durationMs: r.durationMs, agentSessionId: r.sessionId });
         this.addressedSeqs.unshift(...addressed); // still owed a reply; the next pass carries them
-        return null; // 3.4: a failed pass is skipped silently; the next one covers the gap.
+        this.failed(r, trigger, extra);
+        return null; // 3.4: the next pass covers the gap; the room shows the failure until then.
       }
+      this.problem = null;
       if (r.sessionId) this.db.setMeta('facilitator_session_id', r.sessionId);
       const out = r.output ?? { candidates: [], answers: [], open_questions: [], contribution: { kind: 'none', text: '' } };
       result.candidates = (out.candidates ?? []).length;
@@ -175,7 +192,7 @@ export class Facilitator {
       const conclusion = String(a.conclusion ?? a.text ?? '').trim();
       if (!conclusion) continue;
       const why = String(a.why ?? '').trim(), detail = String(a.detail ?? '').trim();
-      const sources = (a.sources ?? []).map((x) => String(x).trim()).filter(Boolean).slice(0, 12);
+      const sources = (a.sources ?? []).map((x) => String(x).trim()).filter((x) => x && !x.split('/').includes('.git')).slice(0, 12);   // git's own files are not evidence a person can open
       const text = `${who ? `@${who} ` : ''}${conclusion}${why ? `\n\n${why}` : ''}${detail ? `\n\n${detail}` : ''}${sources.length ? `\n\nSources: ${sources.join(', ')}` : ''}`;
       this.post(text, { answerTo: a.to_seq ?? null, structured: { conclusion: `${who ? `@${who} ` : ''}${conclusion}`, why, detail, sources } });
     }

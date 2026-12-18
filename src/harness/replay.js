@@ -93,7 +93,7 @@ export async function replay({ name = 'transcript', messages, labels = {}, drive
 
   f = new Facilitator({
     db, driver: timed,
-    options: { sessionId: `harness ${name}`, ...facilitatorOptions, timers: world.api },
+    options: { sessionId: `harness ${name}`, retryMs: null, ...facilitatorOptions, timers: world.api },
     post: (text, ref) => { db.insertMessage({ participantId: 'facilitator', kind: 'agent', text, ref: ref ?? null }); },
     emit: () => {},
   });
@@ -134,17 +134,10 @@ export async function replay({ name = 'transcript', messages, labels = {}, drive
   const facilitatorMessages = said.map((m) => ({ seq: m.seq, after: posOfSeq(m.seq), kind: kindOf(m), text: m.text }));
   const passes = db.raw.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(cost_usd), 0) AS cost, COALESCE(SUM(CASE WHEN error IS NOT NULL THEN 1 ELSE 0 END), 0) AS errors FROM passes').get();
   const errors = db.raw.prepare('SELECT error FROM passes WHERE error IS NOT NULL').all().map((r) => r.error);
-  // Claude Code reports a resumed conversation's cost as a running total, so adding the passes up
-  // counts the early ones many times over. Where a conversation's figures only ever rise, the last
-  // one is its cost; otherwise they are per call and are summed.
-  const bySession = new Map();
-  for (const r of db.raw.prepare('SELECT agent_session_id AS sid, cost_usd AS c FROM passes WHERE cost_usd IS NOT NULL ORDER BY id').all()) { if (!bySession.has(r.sid)) bySession.set(r.sid, []); bySession.get(r.sid).push(r.c); }
-  let cost = 0;
-  for (const cs of bySession.values()) cost += cs.length > 1 && cs.every((c, i) => i === 0 || c >= cs[i - 1]) ? cs[cs.length - 1] : cs.reduce((x, y) => x + y, 0);
   const result = {
     name, entries, snapshots, facilitatorMessages,
     openQuestions: db.openQuestions().map((q) => q.text),
-    passes: passes.n, passErrors: passes.errors, errors, costUsd: Math.round(cost * 1000) / 1000, costAsSummedByTheRoomUsd: Math.round(passes.cost * 1000) / 1000,
+    passes: passes.n, passErrors: passes.errors, errors, costUsd: Math.round(passes.cost * 1000) / 1000,
     messages: { total: messages.length, human: messages.filter((m) => m.kind === 'human').length },
     lastPos: messages.length ? messages[messages.length - 1].id : 0,
   };

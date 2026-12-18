@@ -66,7 +66,7 @@ test('app: console lists repos, starts a session, mounts the room under /s/<id>,
     const id2 = s2.hostUrl.split('/')[2];
     const st2 = await (await fetch(app.url + '/s/' + id2 + '/api/state?token=' + (await (await fetch(app.url + '/s/' + id2 + '/api/join', { method: 'POST', body: JSON.stringify({ hostToken: s2.hostUrl.split('t=')[1], name: 'Alex' }) })).json()).token)).json();
     assert.equal(st2.session.goal, 'Decide alpha v2', 'goal carried over across repos');
-    assert.equal(st2.session.repo, repoB);
+    assert.equal(st2.session.repo, 'beta', 'the page gets the name of the repo, not its path');
   } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
 });
 

@@ -1,5 +1,4 @@
-import { spawn } from 'node:child_process';
-import { agentEnv } from '../env.js';
+import { exec } from '../facilitator/launch.js';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -23,7 +22,7 @@ export function codexDriver({ cwd, model = process.env.COROOM_CODEX_MODEL || nul
       if (model) args.push('-m', model);
       args.push(fullPrompt);
       const t0 = Date.now();
-      const { stdout, stderr, code } = await exec(bin, args, { cwd, timeoutMs });
+      const { stdout, stderr, code, error, notStarted } = await exec(bin, args, { cwd, timeoutMs });
       const durationMs = Date.now() - t0;
       let sessionId = resume || null, usage = null;
       for (const line of stdout.split('\n')) {
@@ -34,22 +33,11 @@ export function codexDriver({ cwd, model = process.env.COROOM_CODEX_MODEL || nul
       let text = '';
       try { text = readFileSync(outFile, 'utf8').trim(); } catch { /* no final message */ }
       rmSync(tmp, { recursive: true, force: true });
+      if (error && !text) return { ok: false, error, notStarted, sessionId, durationMs };
       if (code !== 0 && !text) return { ok: false, error: `codex exited ${code}: ${(stderr || stdout).slice(-400)}`, sessionId, durationMs };
       let output = null;
       try { output = JSON.parse(text); } catch { return { ok: false, error: `codex did not return the schema: ${text.slice(0, 200)}`, sessionId, durationMs }; }
       return { ok: true, output, text, sessionId, costUsd: null, tokens: usage ? { input: usage.input_tokens ?? null, output: usage.output_tokens ?? null } : null, durationMs };
     },
   };
-}
-
-function exec(bin, args, { cwd, timeoutMs }) {
-  return new Promise((resolve) => {
-    const child = spawn(bin, args, { cwd, env: agentEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
-    let stdout = '', stderr = '';
-    const timer = setTimeout(() => { child.kill('SIGTERM'); stderr += ' (timed out)'; }, timeoutMs);
-    child.stdout.on('data', (d) => { stdout += d; });
-    child.stderr.on('data', (d) => { stderr += d; });
-    child.on('error', (e) => { clearTimeout(timer); resolve({ stdout, stderr: `${stderr} ${e.message}`, code: -1 }); });
-    child.on('close', (code) => { clearTimeout(timer); resolve({ stdout, stderr, code }); });
-  });
 }

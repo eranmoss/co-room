@@ -1,0 +1,48 @@
+diff --git a/src/triage.js b/src/triage.js
+index 3cf96bc..bb5fe69 100644
+--- a/src/triage.js
++++ b/src/triage.js
+@@ -5,7 +5,7 @@
+ // An incident needs attention when it is open and nobody owns it.
+ 
+ export function needsAttention(incident) {
+-  const isNew = incident.status === 'new';
++  const isOpen = incident.status !== 'resolved';
+   const hasNoOwner = !incident.owner;
+-  return isNew && hasNoOwner;
++  return isOpen && hasNoOwner;
+ }
+diff --git a/test/app.test.js b/test/app.test.js
+index 14c4c20..9f3ae92 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -39,6 +39,14 @@ test('api: reopening the resolved, owned incident (INC-104) keeps it out of Need
+   });
+ });
+ 
++test('api: reopening the resolved incident nobody owns (INC-105) puts it in Needs attention', async () => {
++  await withApp(async (base) => {
++    const state = await (await fetch(`${base}/api/incidents/INC-105/reopen`, { method: 'POST' })).json();
++    assert.deepEqual(queueIds(state), ['INC-101', 'INC-102', 'INC-105']);
++    assert.equal(state.summary.needsAttention, 3);
++  });
++});
++
+ // THE COUNT AND THE QUEUE USE THE SAME RULE.
+ // The number in the top row (summary.needsAttention) and the queue (the incidents
+ // flagged needsAttention) must always agree, after every action.
+diff --git a/test/triage.test.js b/test/triage.test.js
+index 85a3585..5db31f7 100644
+--- a/test/triage.test.js
++++ b/test/triage.test.js
+@@ -12,6 +12,10 @@ test('new + owned: does not need attention', () => {
+   assert.equal(needsAttention(incident('new', 'Maya')), false);
+ });
+ 
++test('reopened + no owner: needs attention', () => {
++  assert.equal(needsAttention(incident('reopened')), true);
++});
++
+ test('reopened + owned: does not need attention', () => {
+   assert.equal(needsAttention(incident('reopened', 'Daniel')), false);
+ });
