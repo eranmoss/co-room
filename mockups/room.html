@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>co-room: room layout mockup</title>
+<style>
+/* Two sets of colours, switched from the mockup strip, so the layout and the paint can be judged apart. */
+:root{--bg:#f7f8fa;--work:#fff;--fg:#171a21;--muted:#646b78;--line:#e4e6eb;--card:#fff;--agent:#eef0ff;--agentline:#a5b4fc;--sys:#f0f1f4;--info:#4f46e5;--bad:#b91c1c;--ok:#15803d;--okbg:#edf7f0;--warn:#b45309;--warnbg:#fdf3e3;--hl:#fff7d6}
+body[data-theme=current]{--bg:#f7f6f3;--work:#f7f6f3;--fg:#1c1917;--muted:#6b665f;--line:#e2ded7;--agent:#eef4ff;--agentline:#7ea6f5;--sys:#f1efeb;--info:#1d4ed8;--okbg:#eef7f0}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+button{font:inherit;color:inherit;cursor:pointer}
+svg.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.muted{color:var(--muted)}
+.mono{font-family:ui-monospace,monospace;font-size:12.5px}
+
+/* The strip above the room is not part of the product. */
+.mock{background:#171a21;color:#d5d8de;font-size:12px;padding:5px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.mock b{color:#fff;font-weight:600}
+.seg{display:inline-flex;border:1px solid #4b5160;border-radius:6px;overflow:hidden}
+.seg button{background:none;border:0;color:#d5d8de;padding:2px 9px;font-size:12px}
+.seg button.on{background:#f4f5f7;color:#171a21}
+.mock .sp{flex:1}
+
+.top{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--card);min-width:0;position:relative}
+.title{min-width:0;flex:1}
+.repo{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.repo b{color:var(--fg);font-weight:600}
+.goal{font-size:17px;font-weight:650;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.dot.warn{background:var(--warn)}.dot.run{background:var(--info);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.modes{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--sys);flex:none}
+.modes button{border:0;background:none;padding:5px 12px;color:var(--muted)}
+.modes button.on{background:var(--card);color:var(--fg);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+.avs{display:flex;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:3px 10px 3px 6px;align-items:center;gap:8px;flex:none;height:34px}
+.avs>span:first-child{display:flex}
+.avs .waiting{color:var(--warn);font-weight:600;display:inline-flex;align-items:center;gap:5px}
+.avs .names+.waiting{margin-left:-3px}
+.av{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;font-weight:700;color:#fff;margin-left:-6px;border:2px solid var(--card);flex:none}
+.av:first-child{margin-left:0}
+.icon{border:1px solid var(--line);background:var(--card);border-radius:8px;width:34px;height:34px;display:inline-grid;place-items:center;flex:none}
+.pop{position:absolute;right:18px;top:60px;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.13);min-width:270px;padding:5px}
+.pop.people{right:62px;padding:10px 12px;width:300px}
+.pop button.item{display:flex;justify-content:space-between;gap:16px;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:6px}
+.pop button.item:hover{background:var(--sys)}
+.pop hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.pop .danger{color:var(--bad)}
+.person{display:flex;align-items:center;gap:9px;padding:4px 0}
+.person .av{margin:0;border:0}
+.knock{background:var(--warnbg);border-radius:8px;padding:9px 10px;margin-bottom:8px}
+.knock .acts{margin-top:7px}
+
+main{display:grid;min-height:0}
+.pane{min-height:0;min-width:0;display:flex;flex-direction:column}
+#work{background:var(--work)}
+#split{order:2;cursor:col-resize;position:relative;background:var(--line);width:1px;justify-self:center}
+#split::before{content:"";position:absolute;top:0;bottom:0;left:-4px;right:-4px}
+#split::after{content:"";position:absolute;top:50%;left:-2px;width:5px;height:34px;margin-top:-17px;border-radius:3px;background:#c3c7d0;opacity:0;transition:opacity .15s}
+#split:hover::after,body.dragging #split::after{opacity:1}
+body.dragging{cursor:col-resize;user-select:none}
+body[data-mode=discussion] #chat{order:1}
+body[data-mode=discussion] #work{order:3}
+body[data-mode=discussion] #preview{display:none}
+body[data-mode=preview] #work{display:none}
+body[data-mode=preview] #preview{order:1}
+body[data-mode=preview] #chat{order:3}
+
+/* Conversation */
+.scroll{overflow:auto;min-height:0;flex:1}
+.thread{padding:18px 28px 8px;max-width:1000px;width:100%}
+.msg{display:grid;grid-template-columns:30px 1fr;gap:10px;margin-bottom:6px;padding:5px 8px;border-radius:9px;margin-left:-8px;margin-right:-8px}
+.msg.hl,.quiet.hl{background:var(--hl);box-shadow:inset 3px 0 0 #e0b100}
+.msg .av{margin:2px 0 0;border:0;width:30px;height:30px}
+.msg .who{font-weight:600}.msg .at{color:var(--muted);font-size:12px;margin-left:6px}
+.msg p{margin:1px 0 0}
+.msg.fac .body{background:var(--agent);border-left:3px solid var(--agentline);border-radius:0 8px 8px 0;padding:6px 10px}
+.msg.fac.hl .body{background:none}
+.link{border:0;background:none;padding:0;color:var(--info);font-weight:600}
+.link:hover{text-decoration:underline}
+.quiet{margin:0 -8px 6px 32px;padding:3px 8px;font-size:13px;color:var(--muted);border-radius:9px}
+.quiet summary{cursor:pointer;list-style:none;display:inline-flex;gap:6px;align-items:center}
+.quiet summary::-webkit-details-marker{display:none}
+.quiet summary::after{content:"show";color:var(--info)}
+.quiet[open] summary::after{content:"hide"}
+.quiet ol{margin:6px 0 0;padding-left:18px}
+.compose{padding:8px 20px 14px}
+.compose .box{max-width:984px;border:1px solid var(--line);border-radius:12px;padding:8px 8px 6px 12px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.compose .box:focus-within{border-color:var(--info)}
+.compose textarea{display:block;width:100%;border:0;background:none;resize:none;font:inherit;color:inherit;outline:none;min-height:44px;max-height:150px;padding:2px 0}
+.compose textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow{display:flex;align-items:center;gap:2px;margin-left:-6px}
+.crow .sp{flex:1}
+.tool{border:0;background:none;color:var(--muted);width:30px;height:30px;border-radius:7px;display:grid;place-items:center;font-weight:600;font-size:16px}
+.tool:hover{background:var(--sys);color:var(--fg)}
+.tool.on{background:var(--warnbg);color:var(--warn)}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 12px;white-space:nowrap}
+.btn:hover{border-color:#b4b9c4}
+.btn.pri{background:var(--info);border-color:var(--info);color:#fff;font-weight:600}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+.btn.sm{padding:4px 10px;font-size:14px}
+.btn.plain{border-color:transparent;background:none;color:var(--muted)}
+.btn.plain:hover{color:var(--fg);border-color:var(--line)}
+body[data-mode=preview] .thread{padding:12px 16px 6px}
+body[data-mode=preview] .compose{padding:6px 12px 10px}
+
+/* Work panel */
+.tabs{display:flex;gap:2px;padding:8px 16px 0;border-bottom:1px solid var(--line);background:var(--card)}
+.tabs button{border:0;background:none;padding:7px 10px 9px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--fg);font-weight:600;border-bottom-color:var(--fg)}
+.count{font-size:11px;background:var(--sys);border-radius:9px;padding:1px 6px;margin-left:5px;font-weight:600}
+.count.warn{background:var(--warnbg);color:var(--warn)}
+.panel{padding:16px}
+.grp{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:20px 2px 8px;display:flex;align-items:center;gap:7px}
+.grp:first-child{margin-top:0}
+.dc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:10px;cursor:pointer;transition:box-shadow .15s}
+.dc:hover{border-color:#c3c7d0}
+.dc.attn{border-left:3px solid var(--warn)}
+.dc.done{border-left:3px solid var(--ok)}
+.dc.run{border-left:3px solid var(--info)}
+.dc.sel{box-shadow:0 0 0 2px #e0b100;border-color:transparent}
+.dc.flash{animation:flash 1.4s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 3px var(--agentline)}100%{box-shadow:0 0 0 3px transparent}}
+.dc .label{font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.dc .label.warn{color:var(--warn)}.dc .label.ok{color:var(--ok)}
+.dc h3{margin:0;font-size:15.5px;line-height:1.3;font-weight:600;display:flex;gap:7px}
+.dc h3 .n{color:var(--muted);font-weight:500}
+.dc .what{margin:5px 0 0;color:var(--muted)}
+.dc .state{margin:7px 0 0;font-size:14px;display:flex;align-items:center;gap:7px;color:var(--muted)}
+.dc ul.proof{margin:7px 0 0;padding:0;list-style:none;font-size:14px}
+.dc ul.proof li{display:flex;gap:7px;align-items:baseline;padding:1px 0}
+.dc ul.proof svg{color:var(--ok);position:relative;top:3px}
+.acts{display:flex;gap:7px;margin-top:11px;align-items:center}
+.acts .sp{flex:1}
+.empty{color:var(--muted);font-size:14px;padding:2px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.box h4{margin:0 0 4px;font-size:15px}
+.box ul{margin:4px 0 0;padding-left:18px}
+.flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;margin-top:6px}
+.flow span{border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--bg)}
+.flow i{color:var(--muted);font-style:normal}
+.agents{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
+.agents span{display:inline-flex;align-items:center;gap:6px}
+.log{list-style:none;margin:0;padding:0;font-size:13px}
+.log li{display:grid;grid-template-columns:48px 1fr;gap:8px;padding:5px 0;border-top:1px solid var(--line)}
+.log li:first-child{border-top:0}
+.log time{color:var(--muted)}
+.meter{height:6px;border-radius:3px;background:var(--sys);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--fg)}
+
+/* Details drawer */
+.scrim{position:fixed;inset:0;background:rgba(23,26,33,.3);z-index:40}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);background:var(--bg);z-index:41;box-shadow:-12px 0 40px rgba(0,0,0,.16);display:flex;flex-direction:column}
+.drawer header{padding:14px 16px 12px;background:var(--card);border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.drawer header h2{margin:0;font-size:17px;line-height:1.3;flex:1}
+.drawer .panel{overflow:auto}
+.rail{display:grid;grid-template-columns:repeat(5,1fr);margin:2px 0 4px;text-align:center;font-size:12px;color:var(--muted)}
+.rail div{position:relative;padding-top:16px}
+.rail div::before{content:"";position:absolute;top:4px;left:50%;width:9px;height:9px;margin-left:-5px;border-radius:50%;background:var(--card);border:2px solid #b4b9c4;z-index:1}
+.rail div::after{content:"";position:absolute;top:8px;left:-50%;width:100%;height:2px;background:var(--line)}
+.rail div:first-child::after{display:none}
+.rail div.past::before{background:var(--fg);border-color:var(--fg)}
+.rail div.past::after,.rail div.at::after{background:var(--fg)}
+.rail div.at{color:var(--fg);font-weight:700}
+.rail div.at::before{background:var(--fg);border-color:var(--fg);box-shadow:0 0 0 3px var(--line)}
+.sec{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:18px 0 6px}
+.quote{border-left:2px solid var(--line);padding:1px 0 1px 10px;margin:0 0 6px}
+.risk{border-color:#ecc98f;background:var(--warnbg)}
+.test{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:14px;padding:3px 0}
+.chip{font-size:12px;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.chip.bad{background:#fdecec;color:var(--bad)}.chip.ok{background:var(--okbg);color:var(--ok)}
+
+/* Preview */
+.pvbar{display:flex;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+.pvbar .sp{flex:1}
+.pvwrap{flex:1;min-height:0;overflow:auto;padding:16px;display:grid;gap:14px;grid-template-columns:1fr;align-content:start}
+.pvwrap.two{grid-template-columns:1fr 1fr}
+.app{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;color:#1c1917;font-size:14px}
+.app .cap{font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;color:var(--muted);padding:6px 12px;background:var(--sys);border-bottom:1px solid var(--line)}
+.app .bar{background:#18212f;color:#fff;padding:10px 14px;font-weight:600;display:flex;justify-content:space-between}
+.app h5{margin:14px 14px 6px;font-size:13px}
+.app h5 b{background:#b91c1c;color:#fff;border-radius:9px;padding:0 7px;margin-left:5px;font-size:12px}
+.row{display:grid;grid-template-columns:70px 1fr auto;gap:10px;padding:8px 14px;border-top:1px solid #eee;font-size:13px;align-items:center}
+.row.new{background:#eef7f0}
+.sev{font-size:11px;font-weight:700;border-radius:4px;padding:1px 5px;background:#fdecec;color:#b91c1c}
+.tag{font-size:11px;color:var(--ok);font-weight:700}
+
+/* Meeting bar */
+.meet{display:flex;justify-content:center;align-items:center;gap:8px;padding:8px 16px;border-top:1px solid var(--line);background:var(--card);position:relative}
+.mb{border:1px solid var(--line);background:var(--card);border-radius:9px;height:36px;padding:0 12px;display:inline-flex;align-items:center;gap:7px}
+.mb.on{background:var(--fg);border-color:var(--fg);color:var(--card)}
+.mb.leave{color:var(--bad)}
+.mb.caret{padding:0 7px;margin-left:-13px;border-radius:0 9px 9px 0}
+.mb.join{border-radius:9px 0 0 9px}
+.rec{position:absolute;left:18px;font-size:12.5px;color:var(--warn);display:flex;align-items:center;gap:6px}
+.micmenu{position:absolute;bottom:50px;left:50%;transform:translateX(-170px);background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.13);padding:10px 12px;width:300px;z-index:30;font-size:13.5px}
+.micmenu label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+[hidden]{display:none!important}
+
+@media (max-width:900px){
+  main{grid-template-columns:1fr!important;grid-auto-rows:minmax(320px,auto);overflow:auto}
+  #split{display:none}
+  #work,#chat{border-top:1px solid var(--line)}
+  .goal{font-size:15px}.live span,.rec span,.repo .pre,.avs .names{display:none}
+  .top{gap:8px;padding:8px 12px;flex-wrap:wrap}.title{flex:1 0 100%}.modes{margin-right:auto}
+  .pop,.pop.people{right:12px;top:104px}
+  .pvwrap.two{grid-template-columns:1fr}
+  .mb span{display:none}
+}
+</style>
+</head>
+<body data-mode="discussion" data-theme="proposed">
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3"/></symbol>
+<symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+<symbol id="i-leave" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></symbol>
+<symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-clip" viewBox="0 0 24 24"><path d="M20 11l-8 8a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7-7"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></symbol>
+<symbol id="i-seal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+</defs></svg>
+
+<div class="mock">
+  <b>Mockup</b><span>sample data, nothing is sent anywhere</span>
+  <span>View as</span><span class="seg" id="roleSeg"><button data-role="host" class="on">Host</button><button data-role="guest">Participant</button></span>
+  <span>Colours</span><span class="seg" id="themeSeg"><button data-theme="proposed" class="on">Proposed</button><button data-theme="current">Current room</button></span>
+  <span class="sp"></span><button class="seg" style="padding:2px 9px;background:none;color:#d5d8de" id="reset">start over</button>
+</div>
+
+<div class="top">
+  <div class="title">
+    <div class="repo"><span><span class="pre">co-room / </span><b>on-call-triage</b></span><span class="live"><i class="dot"></i><span>Live</span></span></div>
+    <div class="goal">Make the Needs attention list one the on-call engineer can trust</div>
+  </div>
+  <span class="modes" id="modes"><button data-mode="discussion" class="on">Discussion</button><button data-mode="preview">Preview</button></span>
+  <button class="avs" id="people" title="People in the room"></button>
+  <button class="icon" id="menuBtn" title="Room menu"><svg class="ic"><use href="#i-dots"/></svg></button>
+  <div class="pop people" id="peoplePop" hidden></div>
+  <div class="pop" id="menu" hidden></div>
+</div>
+
+<main id="main">
+  <section class="pane" id="preview">
+    <div class="pvbar">
+      <b>On-call triage</b><span class="muted" id="pvNote"></span><span class="sp"></span>
+      <span class="modes" id="pvSeg"><button data-pv="original">Original</button><button data-pv="updated" class="on">Updated</button><button data-pv="compare">Compare</button></span>
+    </div>
+    <div class="pvwrap" id="pvWrap"></div>
+  </section>
+
+  <section class="pane" id="chat">
+    <div class="scroll" id="chatScroll"><div class="thread" id="thread"></div></div>
+    <div class="compose"><div class="box">
+      <textarea id="draft" rows="2" placeholder="Write to the room. @facilitator asks the agent."></textarea>
+      <div class="crow">
+        <button class="tool" id="at" title="Address an agent">@</button>
+        <button class="tool" title="Attach a file"><svg class="ic"><use href="#i-clip"/></svg></button>
+        <button class="tool" id="dictate" title="Dictate into this message"><svg class="ic"><use href="#i-mic"/></svg></button>
+        <span class="sp"></span>
+        <button class="btn pri sm" id="send">Send</button>
+      </div>
+    </div></div>
+  </section>
+
+  <div id="split" title="Drag to resize"></div>
+
+  <section class="pane" id="work">
+    <div class="tabs" id="tabs"></div>
+    <div class="scroll"><div class="panel" id="panel"></div></div>
+  </section>
+</main>
+
+<div class="meet">
+  <span class="rec" id="rec" hidden><i class="dot warn"></i><span>Your speech is being written into the conversation</span></span>
+  <button class="mb join" data-m="mic"><svg class="ic"><use href="#i-mic"/></svg><span>Mic</span></button>
+  <button class="mb caret" id="micCaret" title="Microphone options"><svg class="ic"><use href="#i-down"/></svg></button>
+  <button class="mb" data-m="cam"><svg class="ic"><use href="#i-cam"/></svg><span>Camera</span></button>
+  <button class="mb" data-m="screen"><svg class="ic"><use href="#i-screen"/></svg><span>Share screen</span></button>
+  <button class="mb leave" id="leave"><svg class="ic"><use href="#i-leave"/></svg><span>Leave</span></button>
+  <div class="micmenu" id="micMenu" hidden>
+    <label><input type="checkbox" id="transcribe"><span><b>Transcribe to conversation</b><br><span class="muted">What you say is written into the room as messages, so the facilitator and the record include it.</span></span></label>
+  </div>
+</div>
+
+<div id="drawerHost"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const ic = (n) => '<svg class="ic"><use href="#i-' + n + '"/></svg>';
+const PEOPLE = { Dana: '#b45309', Sam: '#6d28d9', Host: '#15803d', Priya: '#0e7490', Facilitator: '#4f46e5' };
+
+const fresh = () => ({
+  role: 'host', mode: 'discussion', theme: 'proposed', tab: 'decisions', drawer: null, focus: null, pv: 'updated', waiting: true, here: ['Dana', 'Sam', 'Host'],
+  split: { discussion: 37, preview: 30 }, mic: false, cam: false, screen: false, transcribe: false, dictate: false,
+  decisions: [
+    { id: 1, state: 'verified', title: 'Reopened incidents with no owner need attention',
+      what: 'Show every open incident with no owner in Needs attention, reopened ones included.',
+      done: ['A reopened incident with no owner needs attention', 'An incident with an owner, or a resolved one, does not'],
+      quotes: [['Dana', 'Last night INC-106 was reopened and nobody saw it. It has no owner, so it should be on the list.'], ['Sam', 'Agreed, as long as owned incidents stay out.']],
+      by: 'Dana proposed, Sam agreed, Host confirmed and authorized', tests: 21, commit: '6a27008', took: '0:37', cost: '$0.21' },
+    { id: 2, state: 'confirm', title: 'Sort Needs attention by severity, then by age',
+      what: 'The most severe incident is first. Within one severity, the oldest is first.',
+      done: ['A sev1 is listed above a sev2 of any age', 'Two sev2 incidents are listed oldest first'],
+      quotes: [['Sam', 'Right now it is in the order they arrived. A sev1 can be at the bottom.'], ['Dana', 'Severity first, then age. Yes.']],
+      by: 'Sam proposed, Dana agreed' },
+    { id: 3, state: 'confirm', title: 'Auto-resolve incidents that are quiet for an hour',
+      what: 'An incident with no update for 60 minutes is marked resolved.',
+      done: ['An incident with no update for 60 minutes is resolved'],
+      quotes: [['Dana', 'Half the list is things that fixed themselves. Could they close on their own after an hour?']],
+      by: 'Dana proposed',
+      review: { verdict: 'The reviewer would not build this as worded', revise: 'flag quiet incidents instead of resolving them, and never auto-resolve one with no owner',
+        findings: ['An unowned sev1 that nobody touched would be resolved and leave Needs attention (src/triage.js:7). That undoes decision #1.', 'INC-106 in the sample data would be resolved on first load while its error spike is still running.', 'Incident ages are fixed numbers, so nothing would ever go quiet without a real clock.'] } },
+  ],
+  chat: [
+    { who: 'Dana', at: '7:01', of: [1], text: 'Last night INC-106 was reopened and nobody saw it. It has no owner, so it should be on the Needs attention list.' },
+    { who: 'Sam', at: '7:01', of: [1], text: 'Agreed, as long as owned incidents stay out.' },
+    { who: 'Facilitator', at: '7:02', of: [1], text: 'I recorded that as decision #1.', go: 1 },
+    { of: [1], quiet: 'The room built and checked #1', steps: ['Started the build in its own copy of the code, on branch room/interview/1-v1', 'Changed 3 files: 19 lines added, 2 removed', 'Ran the tests: 21 of 21 pass', 'Ran the 2 new tests against the original code: both fail, as they should', 'Started the updated app for preview'] },
+    { who: 'Facilitator', at: '7:05', of: [1], text: '#1 is verified: 21 of 21 tests pass, and the 2 new tests fail without the change.', go: 1, pv: true },
+    { who: 'Sam', at: '7:06', of: [2], text: 'While we are here: it is in the order they arrived. A sev1 can be at the bottom. Severity first, then age?' },
+    { who: 'Dana', at: '7:06', of: [2, 3], text: 'Yes. And could quiet incidents close on their own after an hour?' },
+    { who: 'Facilitator', at: '7:07', of: [2, 3], text: 'Two more decisions, #2 and #3. The reviewer advises against #3 as worded.', go: 3 },
+  ],
+  log: [['7:07', 'Reviewer finished its review of #3: 3 findings, 3 tests to add'], ['7:05', 'Updated app for #1 is running (commit 6a27008)'], ['7:05', '#1 verified: 21 of 21 tests pass'], ['7:04', 'Builder started #1 in its own copy of the code'], ['7:02', 'Facilitator read the conversation and recorded #1']],
+  spend: 0.37,
+});
+let S = fresh();
+let timer = null;
+
+const dec = (id) => S.decisions.find((d) => d.id === id);
+const me = () => (S.role === 'host' ? 'Host' : 'Sam');
+const mine = (d) => d.state === 'confirm' || (d.state === 'authorize' && S.role === 'host');
+const risky = (d) => d.review && d.state === 'confirm';
+const btn = (cls, act, id, label) => '<button class="btn sm ' + cls + '" data-act="' + act + '" data-id="' + id + '">' + label + '</button>';
+
+function card(d) {
+  const sel = S.focus === d.id ? ' sel' : '';
+  const open = (kind) => '<div class="dc ' + kind + sel + '" id="d' + d.id + '" data-card="' + d.id + '" title="Click to show where this came from in the conversation">';
+  const head = '<h3><span class="n">#' + d.id + '</span><span>' + d.title + '</span></h3>';
+  if (risky(d)) return open('attn') + '<div class="label warn">' + ic('warn') + 'Review required</div>' + head +
+    '<p class="what">The reviewer found ' + d.review.findings.length + ' risks and would not build this as worded.</p>' +
+    '<div class="acts">' + btn('pri', 'details', d.id, 'Review findings') + btn('', 'revise', d.id, 'Revise proposal') + '<span class="sp"></span>' + btn('plain', 'confirm', d.id, 'Confirm anyway') + '</div></div>';
+  if (d.state === 'confirm') return open('attn') + head + '<p class="what">' + d.what + '</p>' +
+    '<div class="acts">' + btn('pri', 'confirm', d.id, 'Confirm') + btn('', 'object', d.id, 'Object') + '<span class="sp"></span>' + btn('plain', 'details', d.id, 'Details') + '</div></div>';
+  if (d.state === 'authorize') return open(S.role === 'host' ? 'attn' : '') + head +
+    (S.role === 'host'
+      ? '<p class="state">Confirmed. Building it is your call.</p><div class="acts">' + btn('pri', 'authorize', d.id, 'Authorize the build') + '<span class="sp"></span>' + btn('plain', 'details', d.id, 'Details') + '</div>'
+      : '<p class="state">Confirmed. Waiting for the host to authorize the build.</p><div class="acts"><span class="sp"></span>' + btn('plain', 'details', d.id, 'Details') + '</div>') + '</div>';
+  if (d.state === 'building') return open('run') + head + '<p class="state"><i class="dot run"></i>' + d.phase + '<span class="mono">0:' + String(d.secs).padStart(2, '0') + '</span></p>' +
+    '<div class="acts"><button class="btn sm" data-act="tab" data-tab="activity">View activity</button>' + (S.role === 'host' ? btn('', 'stop', d.id, 'Stop') : '') + '</div></div>';
+  if (d.state === 'verified') return open('done') + '<div class="label ok">' + ic('seal') + 'Verified change</div>' + head +
+    '<ul class="proof"><li>' + ic('check') + '<span>' + d.tests + ' of ' + d.tests + ' tests passed</span></li><li>' + ic('check') + '<span>2 new tests fail on the original code and pass with the change</span></li></ul>' +
+    '<div class="acts">' + btn('ok', 'preview', d.id, 'Preview change') + '<button class="link" data-act="details" data-id="' + d.id + '" style="margin-left:6px">View evidence</button></div></div>';
+  return open('') + head + '<p class="state">' + (d.state === 'objected' ? 'Objection raised. Back in discussion.' : 'Stopped by the host.') + '</p><div class="acts"><span class="sp"></span>' + btn('plain', 'details', d.id, 'Details') + '</div></div>';
+}
+
+function decisionsTab() {
+  const attn = S.decisions.filter(mine), run = S.decisions.filter((d) => d.state === 'building'),
+    wait = S.decisions.filter((d) => d.state === 'authorize' && S.role !== 'host'),
+    done = S.decisions.filter((d) => d.state === 'verified'), other = S.decisions.filter((d) => ['objected', 'stopped'].includes(d.state));
+  // An ordinary decision can be settled in one click, so it comes before one that needs reading first.
+  attn.sort((a, b) => (risky(a) ? 1 : 0) - (risky(b) ? 1 : 0));
+  let h = '<div class="grp"><i class="dot warn"></i>Needs your attention</div>' + (attn.map(card).join('') || '<p class="empty">Nothing is waiting for you.</p>');
+  if (run.length || wait.length) h += '<div class="grp">In progress</div>' + run.concat(wait).map(card).join('');
+  if (done.length) h += '<div class="grp">Verified</div>' + done.map(card).join('');
+  if (other.length) h += '<div class="grp">Set aside</div>' + other.map(card).join('');
+  return h;
+}
+
+function contextTab() {
+  return '<div class="box"><h4>Where we are</h4><p style="margin:0">Making the Needs attention list trustworthy for the on-call engineer. One change is built and verified. Two more are waiting for a person to confirm.</p></div>' +
+    '<div class="box"><h4>Open questions</h4><ul><li>If a quiet incident is not resolved, should it be flagged instead? <span class="muted">Raised by the reviewer.</span></li></ul></div>' +
+    '<div class="box"><h4>Reviews</h4><p style="margin:0"><b>Reviewer on #3:</b> would not build it as worded. <button class="link" data-act="details" data-id="3">3 findings</button></p></div>' +
+    '<div class="box"><h4>How an incident reaches Needs attention</h4><div class="flow"><span>Open</span><i>and</i><span>No owner</span><i>then</i><span>Needs attention</span></div><p class="muted" style="margin:6px 0 0;font-size:13px">Diagrams drawn in the room appear here.</p></div>';
+}
+
+function activityTab() {
+  const b = S.decisions.some((d) => d.state === 'building');
+  return '<div class="box"><div class="agents"><span><i class="dot"></i><b>Facilitator</b> listening</span><span><i class="dot"></i><b>Reviewer</b> ready</span><span><i class="dot ' + (b ? 'run' : '') + '"></i><b>Builder</b> ' + (b ? 'building' : 'ready') + '</span></div></div>' +
+    '<div class="box"><h4>What the room did</h4><ul class="log">' + S.log.map((l) => '<li><time>' + l[0] + '</time><span>' + l[1] + '</span></li>').join('') + '</ul></div>' +
+    (S.role === 'host' ? '<div class="box"><h4>Spend</h4><span>$' + S.spend.toFixed(2) + ' of $5.00</span><div class="meter"><i style="width:' + (S.spend / 5 * 100) + '%"></i></div></div>' : '');
+}
+
+function drawer() {
+  const d = dec(S.drawer); if (!d) return '';
+  const at = { confirm: 1, objected: 0, authorize: 2, building: 3, stopped: 3, verified: 4 }[d.state];
+  const stages = ['Proposed', 'Agreed', 'Confirmed', 'Authorized', 'Built'];
+  let h = '<div class="scrim" data-act="close"></div><aside class="drawer"><header><h2><span class="muted">#' + d.id + '</span> ' + d.title + '</h2><button class="icon" data-act="close" title="Close">' + ic('x') + '</button></header><div class="panel">';
+  h += '<div class="rail">' + stages.map((s, i) => '<div class="' + (i < at ? 'past' : i === at ? 'at' : '') + '">' + s + '</div>').join('') + '</div>';
+  if (d.review) h += '<div class="sec">Review</div><div class="box ' + (risky(d) ? 'risk' : '') + '"><b>' + d.review.verdict + '</b><ul>' + d.review.findings.map((x) => '<li>' + x + '</li>').join('') + '</ul>' +
+    (risky(d) ? '<div class="acts">' + btn('pri', 'revise', d.id, 'Revise proposal') + btn('', 'object', d.id, 'Object') + '<span class="sp"></span>' + btn('plain', 'confirm', d.id, 'Confirm anyway') + '</div>' : '') + '</div>';
+  h += '<div class="sec">The decision</div><p style="margin:0">' + d.what + '</p><div class="sec">Done when</div><ul style="margin:0;padding-left:18px">' + d.done.map((x) => '<li>' + x + '</li>').join('') + '</ul>';
+  h += '<div class="sec">From the conversation</div>' + d.quotes.map((q) => '<p class="quote"><b>' + q[0] + '</b> ' + q[1] + '</p>').join('') + '<p class="muted" style="margin:0;font-size:14px">' + d.by + ' · <button class="link" data-act="trace" data-id="' + d.id + '">show in conversation</button></p>';
+  if (d.state === 'verified') {
+    h += '<div class="sec">Test evidence</div><div class="box"><div class="test"><b style="color:var(--ok)">' + d.tests + ' of ' + d.tests + ' tests passed</b></div>' +
+      d.done.map((x) => '<div class="test"><span>' + x + '</span><span class="chip bad">fails without the change</span><span class="chip ok">passes with it</span></div>').join('') + '</div>';
+    h += '<div class="sec">Build</div><div class="box"><dl class="kv"><dt>Commit</dt><dd class="mono">' + d.commit + '</dd><dt>Took</dt><dd>' + d.took + '</dd>' + (S.role === 'host' ? '<dt>Cost</dt><dd>' + d.cost + '</dd>' : '') + '<dt>Code</dt><dd><button class="link">3 files changed</button> · <button class="link">build log</button></dd></dl></div>';
+  }
+  h += '<div class="sec">More</div><div class="acts" style="margin:0;flex-wrap:wrap">' + (d.state === 'verified' ? '<button class="btn sm">Reopen</button>' : '<button class="btn sm">Park</button><button class="btn sm">Reject</button>') + '<button class="btn sm">Ask for a review</button></div>';
+  return h + '</div></aside>';
+}
+
+function appView(updated, cap) {
+  const rows = [['INC-101', 'sev1', 'Checkout errors above 5%', '12 min'], ['INC-104', 'sev2', 'Search is slow in EU', '40 min']];
+  if (updated) rows.splice(1, 0, ['INC-106', 'sev1', 'Error spike on login (reopened)', '100 min', 1]);
+  return '<div class="app">' + (cap ? '<div class="cap">' + cap + '</div>' : '') + '<div class="bar"><span>On-call triage</span><span style="font-weight:400;opacity:.7">sample app</span></div><h5>Needs attention <b>' + rows.length + '</b></h5>' +
+    rows.map((r) => '<div class="row' + (r[4] ? ' new' : '') + '"><span class="mono">' + r[0] + '</span><span><span class="sev">' + r[1] + '</span> ' + r[2] + '</span><span class="muted">' + (r[4] ? '<span class="tag">now listed</span> ' : '') + r[3] + '</span></div>').join('') + '</div>';
+}
+
+function peoplePop() {
+  const knock = S.waiting && S.role === 'host';
+  return (knock ? '<div class="knock"><b>Priya is asking to enter</b><div class="muted" style="font-size:13px">A guest, from the invite link</div><div class="acts"><button class="btn pri sm" data-act="letin">Let in</button><button class="btn sm" data-act="deny">Deny</button></div></div>' : '') +
+    S.here.map((n) => '<div class="person"><span class="av" style="background:' + PEOPLE[n] + '">' + n[0] + '</span><span>' + n + (n === me() ? ' <span class="muted">(you)</span>' : '') + '</span></div>').join('') +
+    (S.role === 'host' ? '<hr style="border:0;border-top:1px solid var(--line);margin:8px 0"><button class="btn sm">Invite people</button>' : '');
+}
+
+function render() {
+  document.body.dataset.mode = S.mode; document.body.dataset.theme = S.theme;
+  $('#main').style.gridTemplateColumns = cols();
+  for (const b of document.querySelectorAll('#modes button')) b.classList.toggle('on', b.dataset.mode === S.mode);
+  for (const b of document.querySelectorAll('#roleSeg button')) b.classList.toggle('on', b.dataset.role === S.role);
+  for (const b of document.querySelectorAll('#themeSeg button')) b.classList.toggle('on', b.dataset.theme === S.theme);
+  for (const b of document.querySelectorAll('#pvSeg button')) b.classList.toggle('on', b.dataset.pv === S.pv);
+  const knock = S.waiting && S.role === 'host';
+  $('#people').innerHTML = '<span>' + S.here.map((n) => '<span class="av" style="background:' + PEOPLE[n] + '">' + n[0] + '</span>').join('') + '</span>' +
+    (knock ? '<span class="names">Participants ·</span><span class="waiting"><i class="dot warn"></i>1 waiting</span>' : '<span class="names">' + S.here.length + ' participants</span>');
+  $('#peoplePop').innerHTML = peoplePop();
+  const n = S.decisions.filter(mine).length;
+  $('#tabs').innerHTML = [['decisions', 'Decisions'], ['context', 'Context'], ['activity', 'Activity']].map((t) => '<button data-act="tab" data-tab="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '">' + t[1] + (t[0] === 'decisions' && n ? '<span class="count warn">' + n + '</span>' : '') + '</button>').join('');
+  $('#panel').innerHTML = S.tab === 'decisions' ? decisionsTab() : S.tab === 'context' ? contextTab() : activityTab();
+  const hl = (m) => (S.focus && m.of && m.of.includes(S.focus) ? ' hl' : '');
+  $('#thread').innerHTML = S.chat.map((m) => m.quiet
+    ? '<details class="quiet' + hl(m) + '"><summary>' + m.quiet + ' · ' + m.steps.length + ' steps</summary><ol>' + m.steps.map((s) => '<li>' + s + '</li>').join('') + '</ol></details>'
+    : '<div class="msg' + (m.who === 'Facilitator' ? ' fac' : '') + hl(m) + '"><span class="av" style="background:' + PEOPLE[m.who] + '">' + m.who[0] + '</span><div class="body"><span class="who">' + m.who + '</span><span class="at">' + m.at + ' PM</span><p>' + m.text +
+      (m.go ? ' <button class="link" data-act="go" data-id="' + m.go + '">Review #' + m.go + '</button>' : '') + (m.pv ? ' · <button class="link" data-act="preview" data-id="' + m.go + '">Preview</button>' : '') + '</p></div></div>').join('');
+  $('#pvWrap').className = 'pvwrap' + (S.pv === 'compare' ? ' two' : '');
+  $('#pvWrap').innerHTML = S.pv === 'compare' ? appView(false, 'Original') + appView(true, 'Updated, #1') : appView(S.pv === 'updated');
+  $('#pvNote').textContent = S.pv === 'original' ? 'the app as it was' : S.pv === 'updated' ? 'with #1, commit 6a27008, verified' : 'before and after #1';
+  $('#drawerHost').innerHTML = drawer();
+  for (const b of document.querySelectorAll('.mb[data-m]')) b.classList.toggle('on', S[b.dataset.m]);
+  $('#rec').hidden = !(S.mic && S.transcribe);
+  $('#dictate').classList.toggle('on', S.dictate);
+  $('#draft').placeholder = S.dictate ? 'Listening. What you say appears here before you send it.' : 'Write to the room. @facilitator asks the agent.';
+}
+
+// Until the divider is dragged, the chat stops growing at a readable width and the rest goes to the other column.
+function cols() {
+  const pct = S.split[S.mode] + '%';
+  return 'minmax(0,1fr) 9px ' + (S.dragged || S.mode === 'preview' ? pct : 'max(' + pct + ', calc(100% - 1050px))');
+}
+function say(who, text, extra) { S.chat.push(Object.assign({ who, at: '7:0' + Math.min(9, 8 + S.chat.length % 2), text }, extra || {})); }
+function toBottom() { const c = $('#chatScroll'); c.scrollTop = c.scrollHeight; }
+function grow() { const t = $('#draft'); t.style.height = 'auto'; t.style.height = Math.min(150, t.scrollHeight) + 'px'; }
+function trace(id) {
+  S.focus = S.focus === id ? null : id; S.drawer = null; S.mode = 'discussion'; render();
+  const first = document.querySelector('#thread .hl'); if (first) first.scrollIntoView({ block: 'center' });
+}
+
+function build(d) {
+  d.state = 'building'; d.secs = 0; d.phase = 'Building in its own copy of the code';
+  S.log.unshift(['7:09', 'Builder started #' + d.id + ' in its own copy of the code']);
+  clearInterval(timer);
+  timer = setInterval(() => {
+    d.secs += 1;
+    if (d.state !== 'building') return clearInterval(timer);
+    if (d.secs === 3) d.phase = 'Running tests';
+    if (d.secs === 6) {
+      clearInterval(timer);
+      Object.assign(d, { state: 'verified', tests: 23, commit: 'c41d9e2', took: '0:41', cost: '$0.19', by: d.by + ', Host confirmed and authorized' });
+      S.spend += 0.19;
+      S.log.unshift(['7:10', '#' + d.id + ' verified: 23 of 23 tests pass']);
+      S.chat.push({ of: [d.id], quiet: 'The room built and checked #' + d.id, steps: ['Started the build in its own copy of the code', 'Changed 2 files', 'Ran the tests: 23 of 23 pass', 'Ran the 2 new tests against the original code: both fail, as they should'] });
+      say('Facilitator', '#' + d.id + ' is verified: 23 of 23 tests pass, and the 2 new tests fail without the change.', { go: d.id, of: [d.id] });
+    }
+    render(); if (d.state === 'verified') toBottom();
+  }, 1000);
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-act],[data-role],[data-theme],[data-mode],[data-pv],[data-m],#menuBtn,#people,#micCaret,#reset,#send,#leave,#at,#dictate');
+  if (!e.target.closest('#menu,#menuBtn')) $('#menu').hidden = true;
+  if (!e.target.closest('#peoplePop,#people')) $('#peoplePop').hidden = true;
+  if (!e.target.closest('#micMenu,#micCaret')) $('#micMenu').hidden = true;
+  if (!t || t.tagName === 'BODY') {
+    const c = e.target.closest('[data-card]'); if (c) trace(Number(c.dataset.card));
+    return;
+  }
+  const d = t.dataset.id ? dec(Number(t.dataset.id)) : null, a = t.dataset.act;
+  if (t.id === 'reset') { clearInterval(timer); const keep = S.theme; S = fresh(); S.theme = keep; $('#draft').value = ''; }
+  else if (t.id === 'menuBtn') {
+    const host = S.role === 'host';
+    $('#menu').innerHTML = (host ? '<button class="item">Agents<span class="muted">reviewer, builder</span></button><button class="item">Open to guests<span class="muted">local only</span></button><button class="item">Spend<span class="muted">$' + S.spend.toFixed(2) + ' of $5.00</span></button><hr>' : '') +
+      '<button class="item">How this works</button><button class="item">Session record</button>' + (host ? '<hr><button class="item danger">Close room for everyone</button>' : '');
+    $('#menu').hidden = !$('#menu').hidden; return;
+  }
+  else if (t.id === 'people') { $('#peoplePop').hidden = !$('#peoplePop').hidden; return; }
+  else if (t.id === 'micCaret') { $('#micMenu').hidden = !$('#micMenu').hidden; return; }
+  else if (t.id === 'at') { const x = $('#draft'); x.value = (x.value && !x.value.endsWith(' ') ? x.value + ' ' : x.value) + '@facilitator '; x.focus(); return; }
+  else if (t.id === 'dictate') { S.dictate = !S.dictate; }
+  else if (t.id === 'send') { const v = $('#draft').value.trim(); if (v) { say(me(), v.replace(/[<&]/g, '')); $('#draft').value = ''; S.dictate = false; render(); grow(); toBottom(); } return; }
+  else if (t.id === 'leave') return;
+  else if (t.dataset.role) { S.role = t.dataset.role; }
+  else if (t.dataset.theme) { S.theme = t.dataset.theme; }
+  else if (t.dataset.mode) { S.mode = t.dataset.mode; }
+  else if (t.dataset.pv) { S.pv = t.dataset.pv; }
+  else if (t.dataset.m) { S[t.dataset.m] = !S[t.dataset.m]; }
+  else if (a === 'tab') S.tab = t.dataset.tab;
+  else if (a === 'details') S.drawer = d.id;
+  else if (a === 'close') S.drawer = null;
+  else if (a === 'trace') return trace(d.id);
+  else if (a === 'revise') { S.drawer = null; S.mode = 'discussion'; render(); const x = $('#draft'); x.value = '@facilitator revise #' + d.id + ': ' + d.review.revise; grow(); x.focus(); return; }
+  else if (a === 'confirm') { d.state = 'authorize'; S.drawer = null; S.log.unshift(['7:08', me() + ' confirmed #' + d.id + (d.review ? ' against the review' : '')]); }
+  else if (a === 'object') { d.state = 'objected'; S.drawer = null; S.log.unshift(['7:08', 'Objection to #' + d.id]); say('Facilitator', 'There is an objection to #' + d.id + ', so it will not be built. It is back in discussion.', { go: d.id, of: [d.id] }); }
+  else if (a === 'authorize') build(d);
+  else if (a === 'stop') { d.state = 'stopped'; clearInterval(timer); S.log.unshift(['7:09', 'Host stopped the build of #' + d.id]); }
+  else if (a === 'letin' || a === 'deny') { S.waiting = false; if (a === 'letin') S.here.push('Priya'); S.log.unshift(['7:08', 'Priya was ' + (a === 'letin' ? 'let in' : 'denied')]); }
+  else if (a === 'preview') { S.mode = 'preview'; S.pv = 'compare'; S.drawer = null; }
+  else if (a === 'go') {
+    S.mode = 'discussion'; S.tab = 'decisions'; S.focus = d.id; render();
+    const el = document.getElementById('d' + d.id); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); }
+    return;
+  }
+  render();
+});
+$('#transcribe').addEventListener('change', (e) => { S.transcribe = e.target.checked; if (S.transcribe) S.mic = true; render(); });
+$('#draft').addEventListener('input', grow);
+
+// The divider between the two columns can be dragged; each layout remembers its own width.
+$('#split').addEventListener('pointerdown', (e) => {
+  e.preventDefault(); document.body.classList.add('dragging');
+  const move = (ev) => { const w = $('#main').getBoundingClientRect(); S.dragged = true; S.split[S.mode] = Math.max(26, Math.min(60, (w.right - ev.clientX) / w.width * 100)); $('#main').style.gridTemplateColumns = cols(); };
+  const up = () => { document.body.classList.remove('dragging'); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+  window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+});
+render(); toBottom();
+</script>
+</body>
+</html>
