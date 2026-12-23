@@ -26,9 +26,9 @@ test('the page script compiles', () => {
 test('the first screen explains itself: every state, who moves it, and the rules, without emoji that a machine may not draw', () => {
   const h = pageHtml(), at = (x) => { const i = h.indexOf(x); assert.ok(i > 0, x); return i; };
   for (const s of ['Proposed', 'Agreed', 'Confirmed', 'Authorized', 'Built']) at("['" + s + "', '");
-  assert.ok(at('id="story"') < at('<div id="decisions">') && at('<div id="decisions">') < at('<div id="now"'), 'states and decisions come before the summary');
+  assert.ok(at('<div id="decisions">') < at('<div id="now"') && at('<div id="now"') < at('id="story"'), 'the tabs are in order: decisions, then the summary, then what the agents did');
   at('What can be undone is left to the agent.<br>What cannot is enforced by rules.');
-  for (const id of ['howBtn', 'howDrawer', 'howSteps', 'agentStatus', 'askMenu', 'tabs']) at('id="' + id + '"');
+  for (const id of ['howBtn', 'howDrawer', 'howSteps', 'agentStatus', 'askMenu', 'tabs', 'modes', 'preview', 'drawerHost', 'leaveBtn']) at('id="' + id + '"');
   at("btn: 'Resume builds'");   // a stopped queue says so at the top of the page, with the way out
   assert.doesNotMatch(h, /&#12[0-9]{4};/, 'icons are drawn, not emoji');
 });

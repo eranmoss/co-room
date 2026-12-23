@@ -189,7 +189,7 @@ exposing a secret, sending something outside) is enforced by rules.
   `checkout`, `remote` or `config`, no `rm`, `curl`, `wget`, `ssh` or `sudo`, and no web access.
 - Agents get a scrubbed environment. Apps launched for a preview get one with every
   credential-like variable removed.
-- Nothing is pushed automatically. The host pushes a branch from the work card, or when
+- Nothing is pushed automatically. The host pushes a branch from the build log, or when
   closing the room.
 - Builds happen in git worktrees under `~/.coroom`, never in the working copy.
 - The build prompt requires a test for each acceptance line and forbids weakening tests.

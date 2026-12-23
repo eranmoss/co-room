@@ -134,18 +134,18 @@ export class WorkQueue {
     if (r.status === 'cancelled' && dd.status === 'authorized') { this.db.updateDecision({ ...dd, status: 'confirmed' }); this.db.addEvent({ decisionId: d.id, version: d.version, event: 'de-authorized', from: 'authorized', to: 'confirmed', who: 'room', note: 'stopped; authorize again to resume' }); }
     const a = r.artifacts || {};
     const links = [a.branch ? `branch ${a.branch}` : null, a.compareUrl ? `open a pull request: ${a.compareUrl}` : (a.pushed ? 'pushed' : (a.branch ? (a.hasRemote ? 'not pushed: the host can push it from the work card' : 'local branch, no remote') : null))].filter(Boolean).join(' · ');
-    // The chat gets a few lines; the executor's full report stays on the work card.
+    // The chat gets a few lines; the executor's full report stays in the build log.
     const firstLine = r.status === 'completed' ? String(r.summary || '').split('\n').map((l) => l.replace(/[*`#]/g, '').trim()).find(Boolean) || '' : '';
     const gist = firstLine.length > 220 ? `${firstLine.slice(0, 217)}...` : firstLine;
     const changed = String(a.diffstat || '').trim().split('\n').pop().trim();
     const now = this.db.decision(d.id).status;
     const done = r.status === 'completed' || r.status === 'simulated';
     const head = held ? `#${d.id} v${d.version} is built, but ${objector} objected while it was building. It is held, not marked implemented: withdraw the objection to accept it, or reopen the decision.`
-      : r.status === 'completed' && outcome === 'empty' ? `#${d.id} v${d.version} ran and changed nothing. It is back to confirmed; the report on the work card says why.`
+      : r.status === 'completed' && outcome === 'empty' ? `#${d.id} v${d.version} ran and changed nothing. It is back to confirmed; the report in the build log, under Activity, says why.`
       : done && !['implemented', 'simulated'].includes(now) ? `#${d.id} v${d.version} is built, but the decision is now ${now}, so it is not marked implemented.`
-      : r.status === 'completed' ? `#${d.id} v${d.version} ${prepared ? 'shown from the result prepared in advance (not built live just now).' : 'implemented.'}` : r.status === 'simulated' ? `#${d.id} v${d.version} simulated (stub executor).` : r.status === 'cancelled' ? `#${d.id} v${d.version} stopped; work in progress is on the branch.` : `#${d.id} v${d.version} failed: ${String(r.summary).split('\n')[0]}. The output is on the work card; the host can try again.`;
+      : r.status === 'completed' ? `#${d.id} v${d.version} ${prepared ? 'shown from the result prepared in advance (not built live just now).' : 'implemented.'}` : r.status === 'simulated' ? `#${d.id} v${d.version} simulated (stub executor).` : r.status === 'cancelled' ? `#${d.id} v${d.version} stopped; work in progress is on the branch.` : `#${d.id} v${d.version} failed: ${String(r.summary).split('\n')[0]}. The output is in the build log, under Activity; the host can try again.`;
     const proof = a.check && ['completed', 'failed'].includes(r.status) ? verdictLine(a.check) : '';
-    this.post(`${head}${proof ? `\n${proof}` : ''}${links ? `\n${links}` : ''}${gist ? `\n${gist}` : ''}${changed ? `\n${changed}` : ''}${r.status === 'completed' && r.summary ? '\nThe full report is on the work card.' : ''}`, { work: item.id, decision: d.id, result: r.status, artifacts: a });
+    this.post(`${head}${proof ? `\n${proof}` : ''}${links ? `\n${links}` : ''}${gist ? `\n${gist}` : ''}${changed ? `\n${changed}` : ''}${r.status === 'completed' && r.summary ? '\nThe full report is in the build log, under Activity.' : ''}`, { work: item.id, decision: d.id, result: r.status, artifacts: a });
     this.emit({ type: 'work', ...this.state() }); this.emit({ type: 'decisions_changed' });
     // AV-7: a built, checked change is started as a preview from its worktree. Not awaited: the queue moves on.
     if (r.status === 'completed' && outcome === 'built') this.preview(item.id);
@@ -163,7 +163,7 @@ export class WorkQueue {
     this.previews.start({ key: item.id, dir: a.worktree, sha: a.sha || null }).then((p) => {
       if (!p) return;
       say(p.status === 'ready' ? `preview ready at ${p.url}` : `preview not available: ${p.reason}`);
-      if (p.status === 'ready') this.post(`#${d.id} v${d.version}: the updated app is running${a.sha ? ` (commit ${a.sha})` : ''}. Use "Try updated app" on the card; the original app stays open beside it.`, { work: item.id, decision: d.id, preview: p.url });
+      if (p.status === 'ready') this.post(`#${d.id} v${d.version}: the updated app is running${a.sha ? ` (commit ${a.sha})` : ''}. Preview shows it beside the original.`, { work: item.id, decision: d.id, preview: p.url });
     }).catch((e) => { try { say(`preview not available: ${e.message}`); } catch { /* the room closed */ } });
     return true;
   }
